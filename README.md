@@ -36,7 +36,7 @@ npm run preview    # serve the production build
 | `scriptScan.ts` | Line-level patterns: `Invoke-Expression`, `DownloadString`, `curl \| sh`, `base64 -d`, encoded/hidden PowerShell, `certutil`/`mshta`/`rundll32`, Run-key & scheduled-task persistence, Defender/firewall tampering, Discord/Telegram webhook exfiltration, credential-store access |
 | `typosquat.ts` | Punycode/homograph labels, **typosquatting** against 50+ top software brands (Levenshtein + confusable normalisation: `0→o`, `1→l`, `rn→m`…), raw-IP hosts, subdomain impersonation (`github.com.evil.io`), URL shorteners |
 | `inspectUrl.ts` | Insecure HTTP, `@`-userinfo tricks, odd ports, direct-payload detection, and for `github.com/{owner}/{repo}/releases…` a **live GitHub API** lookup (repo age, stars, forks, license, archived state, release assets + digests) to score publisher trust |
-| `scoring.ts` | Transparent 0–100 Trust Score: critical −38 · high −20 · medium −10 · low −4. Any critical (or 2+ highs) caps the verdict in the Dangerous band |
+| `scoring.ts` | Transparent 0–100 Trust Score: critical −38 · high −20 · medium −10 · low −4. Any critical (or 2+ highs) caps the verdict in the Dangerous band; installable binaries and unverifiable GitHub downloads are capped at Caution because bytes alone cannot prove publisher identity |
 
 ### 3-pane Security Inspector
 - **Left — File/Archive Tree & Artifacts:** magic-byte type + signature hex, size,

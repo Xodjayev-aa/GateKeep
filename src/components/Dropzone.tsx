@@ -24,8 +24,8 @@ export default function Dropzone({ busy, onFile, onSampleScript }: Props) {
     <section className="rounded-2xl border border-hairline bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">02 — File guard</div>
-          <h2 className="mt-0.5 text-sm font-semibold text-zinc-100">Inspect a local file in your browser</h2>
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">Option B · You have a file</div>
+          <h2 className="mt-0.5 text-sm font-semibold text-zinc-100">Check a file you already downloaded</h2>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-obsidian px-2.5 py-1 font-mono text-[10px] font-semibold text-mut">
           <Lock className="h-3 w-3 text-emerald-400" />
@@ -80,11 +80,12 @@ export default function Dropzone({ busy, onFile, onSampleScript }: Props) {
             <FileUp className={cn('h-5 w-5', dragging && 'animate-bounce')} />
           </span>
           <div className="mt-3 font-mono text-[12px] font-bold tracking-[0.14em] text-zinc-100">
-            {dragging ? 'RELEASE TO INSPECT LOCALLY' : 'DROP .EXE, .APK, .ZIP, .DMG, OR SCRIPT TO INSPECT LOCALLY — NEVER UPLOADED'}
+            {dragging ? 'RELEASE TO CHECK IT HERE' : 'DROP .EXE, .APK, .ZIP, .DMG OR A SCRIPT HERE'}
           </div>
           <div className="mt-1.5 max-w-xl text-[12px] leading-relaxed text-dim">
-            SHA-256 + magic-byte verification (catches renamed executables) · JSZip unpacks archives in memory ·
-            scripts are read for download cradles, encoded shells &amp; webhook exfiltration. Analysis runs in a Web Worker.
+            It is checked entirely in your browser and <span className="font-semibold text-zinc-200">never uploaded</span>.
+            We compute its fingerprint, verify its real type (catches .exe files renamed to .png), unpack archives
+            to reveal hidden files, and read scripts for dangerous commands.
           </div>
           <div className="mt-3 font-mono text-[11px] text-mut">
             {lastName ? <>Last file: <span className="text-zinc-200">{lastName}</span> · click to scan another</> : 'Click to browse, or drag &amp; drop'}
@@ -99,7 +100,7 @@ export default function Dropzone({ busy, onFile, onSampleScript }: Props) {
             className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-panel2 px-3 py-1.5 font-mono text-[11px] font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-200 disabled:opacity-50"
           >
             <FileCode2 className="h-3.5 w-3.5 text-amber-300" />
-            No file handy? Load a sample suspicious .ps1
+            No file handy? Try a sample malicious script
           </button>
           <span className="text-[11px] text-dim">Generated &amp; scanned locally — same engine as a real dropped file.</span>
         </div>

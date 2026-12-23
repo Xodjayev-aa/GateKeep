@@ -14,23 +14,27 @@ function statusIcon(status: string) {
 
 export default function CenterPane({ report }: { report: ScanReport }) {
   const findings = [...report.findings].sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity])
+  // Problems first; the checks that passed collapse into one quiet section
+  // at the bottom so the answer isn't buried under green rows.
+  const mainFindings = findings.filter((f) => f.severity !== 'pass')
+  const passFindings = findings.filter((f) => f.severity === 'pass')
   const isFile = report.kind === 'file'
 
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
       <PanelTitle
-        kicker="Center pane · Evidence"
-        title={isFile ? 'Visual Threat Breakdown' : 'Domain Checks & Redirect Map'}
+        kicker="Step 2 · The evidence"
+        title={isFile ? 'Why we think so' : 'Website checks, in plain English'}
         right={
           <span className="font-mono text-[10px] font-semibold tabular text-mut">
-            {findings.filter((f) => f.severity === 'critical' || f.severity === 'high').length} serious · {findings.length} checks
+            {mainFindings.length === 0 ? 'No problems found' : `${mainFindings.length} thing${mainFindings.length === 1 ? '' : 's'} to know`}
           </span>
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {/* Findings */}
         <div className="space-y-2">
-          {findings.map((f) => (
+          {mainFindings.map((f) => (
             <article key={f.id} className={cn('rounded-xl border bg-obsidian px-3.5 py-3', f.severity === 'pass' ? 'border-hairline' : f.severity === 'critical' || f.severity === 'high' ? 'border-rose-500/20' : f.severity === 'medium' ? 'border-amber-400/20' : 'border-hairline')}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -46,14 +50,42 @@ export default function CenterPane({ report }: { report: ScanReport }) {
               {f.evidence && <code className="mt-2 block break-all rounded-lg border border-hairline bg-panel px-2.5 py-1.5 font-mono text-[10.5px] leading-relaxed text-mut">{f.evidence}</code>}
             </article>
           ))}
-          {findings.length === 0 && <div className="rounded-xl border border-hairline bg-obsidian px-3 py-3 text-[12px] text-mut">No checks produced findings.</div>}
+          {mainFindings.length === 0 && (
+            <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/[0.06] px-3.5 py-3 text-[12.5px] leading-relaxed text-emerald-100/90">
+              <span className="font-semibold text-emerald-200">No problems found.</span> Everything GateKeep checked passed — see the green checks below for exactly what was verified.
+            </div>
+          )}
         </div>
+
+        {passFindings.length > 0 && (
+          <details className="group mt-3 rounded-xl border border-hairline bg-obsidian">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[12px] font-semibold text-emerald-200 [&::-webkit-details-marker]:hidden">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              Checks that passed ({passFindings.length})
+              <span className="ml-auto font-mono text-[10px] font-semibold text-dim group-open:hidden">SHOW</span>
+              <span className="ml-auto hidden font-mono text-[10px] font-semibold text-dim group-open:inline">HIDE</span>
+            </summary>
+            <div className="space-y-2 px-3.5 pb-3.5 pt-1">
+              {passFindings.map((f) => (
+                <div key={f.id} className="border-t border-zinc-800/70 pt-2.5 first:border-t-0 first:pt-0">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-semibold text-zinc-100">{f.title}</div>
+                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-mut">{f.detail}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
 
         {/* Script payload signatures */}
         {isFile && report.scriptFindings.length > 0 && (
           <div className="mt-4">
             <h3 className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-              <Terminal className="h-3.5 w-3.5" /> Detected payload signatures ({report.scriptFindings.length})
+              <Terminal className="h-3.5 w-3.5" /> Suspicious commands found in the script ({report.scriptFindings.length})
             </h3>
             <div className="overflow-hidden rounded-xl border border-hairline">
               {report.scriptFindings.map((s, i) => (
@@ -76,7 +108,7 @@ export default function CenterPane({ report }: { report: ScanReport }) {
           <>
             <div className="mt-4">
               <h3 className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-                <Globe className="h-3.5 w-3.5" /> Domain checks ({report.domainChecks.length})
+                <Globe className="h-3.5 w-3.5" /> Website checks ({report.domainChecks.length})
               </h3>
               <div className="overflow-hidden rounded-xl border border-hairline">
                 {report.domainChecks.map((c) => (
@@ -93,7 +125,7 @@ export default function CenterPane({ report }: { report: ScanReport }) {
 
             <div className="mt-4">
               <h3 className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-                <PackageSearch className="h-3.5 w-3.5" /> Archive / Redirect Map
+                <PackageSearch className="h-3.5 w-3.5" /> How this link gets to the download
               </h3>
               <ol className="relative ml-3 space-y-0 border-l border-hairline pl-5">
                 {report.redirectMap.map((s) => (
@@ -106,7 +138,7 @@ export default function CenterPane({ report }: { report: ScanReport }) {
                   </li>
                 ))}
               </ol>
-              <p className="mt-1 text-[11px] leading-relaxed text-dim">This map is built from parsing (and, for GitHub, the public API). GateKeep deliberately never follows the chain into the payload itself.</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-dim">We build this map by reading the link (and, for GitHub, asking GitHub who published it). We never follow the link into the download itself — that would defeat the purpose.</p>
             </div>
           </>
         )}
@@ -115,13 +147,13 @@ export default function CenterPane({ report }: { report: ScanReport }) {
         {isFile && report.archive && (
           <div className="mt-4 rounded-xl border border-hairline bg-obsidian px-3.5 py-3">
             <h3 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-              <PackageSearch className="h-3.5 w-3.5" /> Archive map
+              <PackageSearch className="h-3.5 w-3.5" /> Archive summary
             </h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {[
                 `${report.archive.fileCount} files`,
-                `${report.archive.nestedPayloads.length} nested payload(s)`,
-                `${report.archive.scriptFindings.length} script hit(s)`,
+                `${report.archive.nestedPayloads.length} hidden runnable file(s)`,
+                `${report.archive.scriptFindings.length} suspicious script finding(s)`,
                 report.archive.isApk ? 'Android APK' : 'ZIP container',
                 report.archive.compressionRatio ? `${report.archive.compressionRatio.toFixed(1)}× expansion` : 'streamed',
               ].map((t) => (

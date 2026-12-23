@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ShieldCheck, Cpu, WifiOff, AlertTriangle, History, Trash2, X } from 'lucide-react'
+import { ShieldCheck, Cpu, WifiOff, AlertTriangle, History, Trash2, X, Puzzle, Link2, FileUp, BadgeCheck } from 'lucide-react'
 import UrlScanner from './components/UrlScanner'
 import Dropzone from './components/Dropzone'
 import Inspector, { EmptyInspector, LoadingInspector } from './components/Inspector'
@@ -169,35 +169,38 @@ export default function App() {
             <span className="hidden items-center gap-1.5 rounded-full border border-hairline bg-panel px-2.5 py-1 font-mono text-[10px] font-semibold text-mut md:inline-flex">
               <WifiOff className="h-3 w-3 text-emerald-400" /> FILES NEVER LEAVE THIS TAB
             </span>
+            <a href="https://github.com/Xodjayev-aa/GateKeep/tree/main/extension" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-panel px-2.5 py-1 font-mono text-[10px] font-semibold text-mut transition hover:border-emerald-400/40 hover:text-emerald-200">
+              <Puzzle className="h-3 w-3 text-emerald-400" /> GET THE CHROME EXTENSION
+            </a>
           </div>
         </header>
 
         {/* Hero strip */}
-        <div className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div>
-            <h2 className="max-w-2xl text-[26px] font-bold leading-tight tracking-tight sm:text-[32px]">
-              That “installer” you were sent?
-              <span className="block text-zinc-400">Interrogate it <span className="text-emerald-300">before</span> it runs.</span>
-            </h2>
-            <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-mut">
-              GateKeep hashes files with real SHA-256, reads magic bytes to catch renamed executables, unpacks
-              archives with JSZip to expose nested payloads, reads scripts for loader patterns, and scores
-              URLs for typosquatting, homographs and publisher trust — entirely in your browser.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-2 self-start lg:grid-cols-1">
+        <div className="py-6">
+          <h2 className="max-w-3xl text-[26px] font-bold leading-tight tracking-tight sm:text-[34px]">
+            Did someone send you a suspicious file or link?
+            <span className="block text-zinc-400">Check it here first — <span className="text-emerald-300">before you open it.</span></span>
+          </h2>
+          <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-mut">
+            Paste the link they sent you, or drop the file you downloaded. GateKeep checks it right here in your
+            browser — real fingerprint (SHA-256), real file type, what's hidden inside archives, dangerous
+            script commands, and whether the website name is a fake look-alike. You get a clear verdict in plain English.
+          </p>
+          <ol className="mt-5 grid gap-2 sm:grid-cols-3">
             {[
-              { k: 'SHA-256', v: 'crypto.subtle', d: 'real digest, copyable' },
-              { k: 'MAGIC BYTES', v: 'PE·ELF·Mach-O·PK', d: 'extension-spoof proof' },
-              { k: 'UPLOADS', v: '0 bytes', d: 'Worker-local analysis' },
+              { icon: Link2, n: '1', t: 'Paste a link or drop a file', d: 'Use either box below — or tap a preset to see examples.' },
+              { icon: FileUp, n: '2', t: 'We check it on this device', d: 'Nothing is uploaded and the download itself is never fetched.' },
+              { icon: BadgeCheck, n: '3', t: 'Read the verdict, then decide', d: 'Safe, be careful, or don’t open — with the reasons shown.' },
             ].map((s) => (
-              <div key={s.k} className="rounded-xl border border-hairline bg-panel px-3.5 py-3">
-                <div className="font-mono text-[9px] font-bold tracking-[0.18em] text-dim">{s.k}</div>
-                <div className="mt-1 truncate font-mono text-[13px] font-bold text-zinc-50">{s.v}</div>
-                <div className="text-[11px] text-mut">{s.d}</div>
-              </div>
+              <li key={s.n} className="flex items-start gap-3 rounded-xl border border-hairline bg-panel px-4 py-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 font-mono text-[12px] font-bold text-emerald-300">{s.n}</span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold text-zinc-50">{s.t}</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-mut">{s.d}</span>
+                </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
 
         {workerNote && (
@@ -213,7 +216,11 @@ export default function App() {
         )}
 
         {/* Inputs */}
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-[15px] font-bold text-zinc-50">Step 1 — Check something</h2>
+          <p className="text-[12px] text-dim">Pick whichever you have: a link someone sent you, or a file already on your device.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
           <UrlScanner busy={busy} activePreset={activePreset} onScan={(u) => void handleUrl(u)} onPreset={handlePreset} initialUrl={deepLinkUrl} />
           <Dropzone busy={busy} onFile={handleFile} onSampleScript={handleSample} />
         </div>
@@ -239,7 +246,7 @@ export default function App() {
           <section className="mt-5 rounded-2xl border border-hairline bg-panel">
             <div className="flex items-center justify-between border-b border-hairline px-5 py-3">
               <h3 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">
-                <History className="h-3.5 w-3.5" /> Recent local scans ({history.length})
+                <History className="h-3.5 w-3.5" /> Your recent checks ({history.length}) — only on this device
               </h3>
               <button type="button" onClick={() => { setHistory([]); try { localStorage.removeItem(HISTORY_KEY) } catch { /* ignore */ } }} className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-dim transition hover:text-rose-300">
                 <Trash2 className="h-3 w-3" /> CLEAR
@@ -273,7 +280,7 @@ export default function App() {
             </div>
             <div>
               <div className="font-mono text-[10px] font-bold tracking-[0.16em] text-zinc-300">NUMBER NOTES</div>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-mut">Trust starts at 100; critical −38, high −20, medium −10, low −4. Any critical caps the verdict at Dangerous; two highs do too. GitHub trust uses live repo age + stars from api.github.com.</p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-mut">Trust starts at 100; critical −38, high −20, medium −10, low −4. Any critical caps the verdict at Dangerous; two highs do too. Unknown binaries and unverifiable GitHub downloads are capped at Caution — bytes alone can't prove who published them.</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[10px] text-dim">
