@@ -1,7 +1,7 @@
 # GateKeep — Pre-Download File & Link Guard
 
 [![Live demo](https://img.shields.io/badge/Live_demo-gatekeep--guard.vercel.app-10B981?style=for-the-badge)](https://gatekeep-guard.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-52%20passing-brightgreen?style=for-the-badge)](#tests)
+[![Tests](https://img.shields.io/badge/tests-63%20passing-brightgreen?style=for-the-badge)](#tests)
 [![Chrome extension](https://img.shields.io/badge/Chrome_extension-Manifest%20V3-27272A?style=for-the-badge)](extension/README.md)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -25,7 +25,7 @@ auto-opens the scanner with a verdict before you open the file.
 ```bash
 npm install
 npm run dev        # vite dev server on 0.0.0.0:5173
-npm test           # 52 unit tests (magic bytes, typosquatting, archive & script scanning, URL/GitHub trust)
+npm test           # 63 unit tests (magic bytes, typosquatting, archive & script scanning, URL/GitHub trust)
 npm run build      # tsc + production build → dist/
 npm run preview    # serve the production build
 ```
@@ -106,7 +106,7 @@ fallback plan, and judge Q&A cheat sheet.
 npm test
 ```
 
-52 tests across `src/lib/magic.test.ts`, `src/lib/typosquat.test.ts`, and
+63 tests across `src/lib/magic.test.ts`, `src/lib/typosquat.test.ts`, and
 `src/lib/inspect.test.ts` cover magic-byte detection, extension spoofing,
 entropy, Levenshtein/confusable typosquatting, punycode/IP/subdomain tricks,
 JSZip archive payload flagging, script patterns, SHA-256 known vectors, and

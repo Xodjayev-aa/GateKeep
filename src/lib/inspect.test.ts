@@ -183,6 +183,26 @@ describe('URL inspection', () => {
     expect(r.domain.isPunycode).toBe(true)
     expect(r.findings.some((f) => f.id === 'punycode')).toBe(true)
   })
+  it('GateKeep scanning its own vercel.app domain is Safe (regression: kernel.org FP)', async () => {
+    const r = await inspectUrl('https://gatekeep-guard.vercel.app/')
+    expect(r.domain.isSharedHosting).toBe(true)
+    expect(r.domain.typosquat).toBeUndefined()
+    expect(r.findings.some((f) => f.id === 'typosquat')).toBe(false)
+    expect(r.findings.some((f) => f.id === 'shared-hosting')).toBe(true)
+    expect(r.verdict).toBe('Safe')
+    expect(r.score).toBeGreaterThanOrEqual(75)
+  })
+  it('a direct .exe on a random shared-hosting subdomain is never Safe', async () => {
+    const r = await inspectUrl('https://totally-legit-app.vercel.app/setup.exe')
+    expect(r.findings.some((f) => f.id === 'shared-hosting' && f.severity === 'high')).toBe(true)
+    expect(r.verdict).not.toBe('Safe')
+  })
+  it('flags TLD-swap and brand-embedding domains in full URL reports', async () => {
+    const swap = await inspectUrl('https://google.cm/download')
+    expect(swap.findings.some((f) => f.id === 'tld-swap')).toBe(true)
+    const embed = await inspectUrl('https://secure-paypal.com/login')
+    expect(embed.findings.some((f) => f.id === 'brand-embedding')).toBe(true)
+  })
   it('extracts ?url= deep links (Chrome extension flow) and rejects junk schemes', () => {
     expect(extractUrlParam('?url=https%3A%2F%2Fwww.micros0ft.com%2Fsetup.exe')).toBe('https://www.micros0ft.com/setup.exe')
     expect(extractUrlParam('?url=http%3A%2F%2F185.220.101.47%2Fa.exe%3Fx%3D1%26y%3D2')).toBe('http://185.220.101.47/a.exe?x=1&y=2')

@@ -165,11 +165,11 @@ export default function LeftPane({ report }: { report: ScanReport }) {
         <div className="rounded-xl border border-hairline bg-obsidian p-3">
           <div className="break-all font-mono text-[12px] font-bold leading-relaxed text-zinc-50">{report.normalizedUrl}</div>
           <div className="mt-3 divide-y divide-zinc-800/70 border-t border-zinc-800/70 pt-1">
-            <KvRow label="Encrypted? (HTTPS)"><span className={report.protocol === 'https:' ? 'text-emerald-300' : 'text-rose-300'}>{report.protocol.replace(':', '').toUpperCase()}</span></KvRow>
-            <KvRow label="Website it goes to">{report.hostname}</KvRow>
-            <KvRow label="Real website (ignore the rest)">{report.registrableDomain}</KvRow>
-            <KvRow label="Extra words in front">{report.subdomain || '—'}</KvRow>
-            <KvRow label="Page / file path">{report.path}</KvRow>
+            <KvRow label="Encrypted?"><span className={report.protocol === 'https:' ? 'text-emerald-300' : 'text-rose-300'}>{report.protocol.replace(':', '').toUpperCase()}</span></KvRow>
+            <KvRow label="Goes to">{report.hostname}</KvRow>
+            <KvRow label="Real website">{report.registrableDomain}</KvRow>
+            <KvRow label="Extra in front">{report.subdomain || '—'}</KvRow>
+            <KvRow label="Path">{report.path}</KvRow>
             <KvRow label="File it would download">{report.fileName ?? '— (landing page)'}</KvRow>
           </div>
           <div className="mt-2 flex justify-end"><CopyButton text={report.normalizedUrl} label="Copy normalized URL" /></div>

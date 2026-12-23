@@ -113,6 +113,13 @@ export interface DomainInfo {
   typosquat?: { target: string; targetDomain: string; distance: number; viaConfusable: boolean }
   isSubdomainImpersonation: boolean
   impersonatedBrand?: string
+  /** Registrable domain is a shared-hosting platform (vercel.app, github.io…) anyone can publish under. */
+  isSharedHosting: boolean
+  sharedHostingPlatform?: string
+  /** Exact trusted-brand name used with the wrong ending, e.g. google.cm, microsoft.net. */
+  tldSwap?: { targetDomain: string }
+  /** Brand embedded in the SLD with lure words, e.g. secure-paypal.com. */
+  brandEmbedding?: { brand: string; targetDomain: string }
   depth: number
 }
 

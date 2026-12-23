@@ -154,7 +154,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-[17px] font-bold tracking-tight">GateKeep</h1>
-                <span className="rounded-full border border-hairline bg-panel px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-mut">v1.0</span>
+                <span className="rounded-full border border-hairline bg-panel px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-mut">v1.1</span>
               </div>
               <p className="font-mono text-[11px] text-dim">Pre-Download File &amp; Link Guard — inspect before you open.</p>
             </div>
