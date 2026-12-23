@@ -62,8 +62,8 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset, initi
     <section className="rounded-2xl border border-hairline bg-panel shadow-glow">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">01 — Link guard</div>
-          <h2 className="mt-0.5 text-sm font-semibold text-zinc-100">Scan a download URL before you touch it</h2>
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">Option A · You have a link</div>
+          <h2 className="mt-0.5 text-sm font-semibold text-zinc-100">Check a download link first</h2>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300">
           <span className="pulse-ring h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -78,7 +78,7 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset, initi
             <input
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder="Paste any download URL or GitHub Release link…"
+              placeholder="Paste a download link here — e.g. https://…/setup.exe or a GitHub releases page…"
               spellCheck={false}
               autoComplete="off"
               className="w-full rounded-xl border border-hairline bg-obsidian py-3 pl-10 pr-3 font-mono text-[13px] text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20"
@@ -90,7 +90,7 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset, initi
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
-            Inspect URL
+            Check this link
           </button>
         </div>
         {fromExtension && (
@@ -99,7 +99,7 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset, initi
           </p>
         )}
         <p className="mt-2 font-mono text-[11px] leading-relaxed text-dim">
-          Punycode/homograph · typosquatting vs top software brands · raw-IP &amp; HTTP · subdomain tricks · live GitHub publisher trust — parsed locally, payload never fetched.
+          In plain terms: we check whether the website name is a fake look-alike of a big brand (like micros0ft.com), a raw IP address, or an unsafe http:// link. For GitHub releases we also check the publisher’s track record live. We never download the file itself.
         </p>
       </form>
 

@@ -282,6 +282,20 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
       }
     } else {
       findings.push({ id: 'gh-fetch-failed', title: 'Could not verify repo live from GitHub API', detail: `${githubFetchError ?? 'Lookup failed.'} The github.com domain itself is trusted; repo reputation could not be confirmed right now (rate limit / offline).`, severity: 'low', category: 'GitHub publisher trust' })
+      if (downloadExtension) {
+        // Precision guard: github.com being genuine says nothing about an
+        // arbitrary repo's release. Without live repo data (age/stars), a
+        // direct executable link must never score "Safe" — anyone can
+        // upload a binary to a brand-new repo.
+        findings.push({
+          id: 'gh-unverified-payload',
+          title: 'Direct download from a GitHub repo we could not verify',
+          detail: `This link points straight at ${fileName ?? downloadExtension}, but the publisher\u2019s track record (repo age, stars, release history) could not be checked just now. Treat it like any other untrusted download: verify the repo on github.com yourself and compare the file's SHA-256 after downloading.`,
+          severity: 'high',
+          category: 'GitHub publisher trust',
+          evidence: `${gh.owner}/${gh.repo}`,
+        })
+      }
     }
   }
 

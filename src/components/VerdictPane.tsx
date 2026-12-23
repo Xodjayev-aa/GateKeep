@@ -111,7 +111,7 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
 
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
-      <PanelTitle kicker="Right pane · Verdict" title="Safety Verdict" right={<VerdictBadge verdict={report.verdict} />} />
+      <PanelTitle kicker="Step 3 · Your verdict" title="Should you open this?" right={<VerdictBadge verdict={report.verdict} />} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <ScoreRing score={report.score} verdict={report.verdict} />
         <div className="mt-3 flex justify-center">
@@ -128,14 +128,31 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
               Decisive factor: <span className="text-zinc-200">{worst.title}</span>
             </div>
           )}
-          <div className="mt-2 flex justify-between font-mono text-[9px] tracking-widest text-dim">
-            <span>75–100 SAFE</span><span>45–74 CAUTION</span><span>0–44 DANGEROUS</span>
+          <div className="mt-3">
+            <div className="relative">
+              <div className="flex h-2.5 overflow-hidden rounded-full">
+                <div className="bg-rose-500/75" style={{ width: '45%' }} />
+                <div className="bg-amber-400/75" style={{ width: '30%' }} />
+                <div className="flex-1 bg-emerald-400/75" />
+              </div>
+              <div
+                className="absolute top-1/2 h-4 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow"
+                style={{ left: `${Math.max(1, Math.min(99, report.score))}%` }}
+                aria-hidden
+              />
+            </div>
+            <div className="mt-1 flex font-mono text-[9px] font-semibold tracking-widest text-dim">
+              <span style={{ width: '45%' }}>0–44 DANGEROUS</span>
+              <span style={{ width: '30%' }}>45–74 CAUTION</span>
+              <span className="flex-1 text-right">75–100 SAFE</span>
+            </div>
+            <p className="mt-1 text-[10.5px] leading-relaxed text-dim">The white marker shows where this download scored. 75+ means no serious problems were found — it is not a guarantee.</p>
           </div>
         </div>
 
         <div className="mt-3 rounded-xl border border-hairline bg-obsidian px-4 py-3">
           <h3 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-            <FlaskConical className="h-3.5 w-3.5 text-emerald-300" /> Safe sandbox steps
+            <FlaskConical className="h-3.5 w-3.5 text-emerald-300" /> Do this next — tick each step off
           </h3>
           <ol className="mt-2 space-y-1">
             {report.sandboxSteps.map((step, i) => (
@@ -159,7 +176,7 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
         {/* VirusTotal BYOK */}
         <div className="mt-3 rounded-xl border border-hairline bg-obsidian px-4 py-3">
           <h3 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
-            <KeyRound className="h-3.5 w-3.5 text-emerald-300" /> VirusTotal hash lookup <span className="rounded border border-hairline px-1.5 py-px text-[9px] text-mut">BYOK</span>
+            <KeyRound className="h-3.5 w-3.5 text-emerald-300" /> Double-check on VirusTotal (optional)
           </h3>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-mut">
             Optional second opinion from 70+ AV engines. Your key is stored only in this browser and sent only to virustotal.com. The file itself is never uploaded — just its SHA-256.
@@ -203,7 +220,15 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
             {vtBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             Look up hash on VirusTotal
           </button>
-          {!apiKey.trim() && <div className="mt-1.5 text-center font-mono text-[10px] text-dim">Add a free VT API key (virustotal.com → API key) to enable.</div>}
+          {!apiKey.trim() && (
+            <div className="mt-1.5 text-center font-mono text-[10px] leading-relaxed text-dim">
+              This button needs a free VirusTotal key.{' '}
+              <a href="https://www.virustotal.com/gui/my-apikey" target="_blank" rel="noreferrer" className="font-semibold text-emerald-300 underline decoration-emerald-400/40 underline-offset-2 hover:text-emerald-200">
+                Get one free (about 1 minute) →
+              </a>
+              <br />Paste it above — it never leaves this browser except to VirusTotal itself.
+            </div>
+          )}
 
           {vtResult && (
             <div className={cn('mt-3 rounded-lg border px-3 py-2.5 text-[12px] leading-relaxed', vtResult.kind === 'ok' ? ((vtResult.malicious ?? 0) > 0 ? 'border-rose-500/25 bg-rose-500/[0.06] text-rose-100/90' : 'border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-100/90') : vtResult.kind === 'notfound' ? 'border-amber-400/25 bg-amber-400/[0.06] text-amber-100/90' : 'border-hairline bg-panel text-zinc-300')}>

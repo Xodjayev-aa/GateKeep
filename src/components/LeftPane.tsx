@@ -42,7 +42,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
     const entropyPct = Math.round((report.entropy / 8) * 100)
     return (
       <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
-        <PanelTitle kicker="Left pane · Artifacts" title="File & Archive Tree" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'LOCAL FILE'}</span>} />
+        <PanelTitle kicker="Step 2 · The basics" title="What this file really is" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'YOUR FILE'}</span>} />
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <div className="rounded-xl border border-hairline bg-obsidian p-3">
             <div className="flex items-start justify-between gap-2">
@@ -51,30 +51,33 @@ export default function LeftPane({ report }: { report: ScanReport }) {
                 <div className="mt-0.5 font-mono text-[11px] text-dim">{formatBytes(report.size)} · {report.size.toLocaleString()} bytes</div>
               </div>
               <span className={cn('shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest', report.isDoubleExtension ? 'border-rose-500/30 bg-rose-500/10 text-rose-200' : 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200')}>
-                {report.isDoubleExtension ? 'DOUBLE-EXT' : 'SINGLE EXT'}
+                {report.isDoubleExtension ? '⚠ TWO endings — disguised?' : 'One normal ending ✓'}
               </span>
             </div>
 
             <div className="mt-3 divide-y divide-zinc-800/70 border-t border-zinc-800/70 pt-1">
-              <KvRow label="Magic bytes">{report.magic.label}</KvRow>
-              <KvRow label="Signature">{report.magic.signatureHex || '—'}</KvRow>
-              <KvRow label="Extension">{report.extension || '(none)'}</KvRow>
-              <KvRow label="Entropy">
+              <KvRow label="Real type (from its bytes)">{report.magic.label}</KvRow>
+              <KvRow label="First bytes (proof)">{report.magic.signatureHex || '—'}</KvRow>
+              <KvRow label="Name ending (.exe, .pdf…)">{report.extension || '(none)'}</KvRow>
+              <KvRow label="Scrambled / packed look?">
                 <span className={cn(report.entropyFlag === 'high' ? 'text-amber-300' : report.entropyFlag === 'elevated' ? 'text-amber-200' : 'text-emerald-300')}>
-                  {report.entropy.toFixed(2)} / 8 · {report.entropyFlag.toUpperCase()}
+                  {report.entropyFlag === 'high' ? 'Yes — looks packed or encrypted' : report.entropyFlag === 'elevated' ? 'A bit — somewhat packed' : 'No — looks normal'}
+                  <span className="text-dim"> ({report.entropy.toFixed(1)}/8)</span>
                 </span>
               </KvRow>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800">
               <div className={cn('h-full rounded-full transition-all', report.entropy > 7.5 ? 'bg-amber-400' : report.entropy > 7 ? 'bg-amber-300/70' : 'bg-emerald-400')} style={{ width: `${entropyPct}%` }} />
             </div>
-            <div className="mt-1 flex justify-between font-mono text-[9px] text-dim"><span>0 TEXT-LIKE</span><span>8 RANDOM / PACKED</span></div>
+            <div className="mt-1 flex justify-between font-mono text-[9px] text-dim"><span>0 · PLAIN / READABLE</span><span>8 · SCRAMBLED / PACKED</span></div>
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-dim">Normal documents score low. Packed malware and encrypted installers score high — worth a closer look.</p>
 
             <div className="mt-3 border-t border-zinc-800/70 pt-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">SHA-256</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">Fingerprint (SHA-256)</span>
                 <CopyButton text={report.sha256} label="Copy SHA-256 hash" />
               </div>
+              <p className="mb-1.5 text-[10.5px] leading-relaxed text-dim">A unique ID for this exact file. Change even 1 byte and it changes completely. Paste it into VirusTotal, or compare it with the hash on the publisher\u2019s official website.</p>
               <button type="button" onClick={() => setShowFullHash((v) => !v)} className="w-full break-all text-left font-mono text-[11px] leading-relaxed text-zinc-300 hover:text-white" title="Toggle full hash">
                 {showFullHash ? report.sha256 : `${report.sha256.slice(0, 24)}…${report.sha256.slice(-8)}`}
                 <span className="ml-2 text-[9px] text-dim">{showFullHash ? 'TAP TO TRUNCATE' : 'TAP FOR FULL'}</span>
@@ -85,7 +88,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
           {report.archive ? (
             <div className="mt-3">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Extracted tree · {report.archive.fileCount} files</h3>
+                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Unpacked safely here · {report.archive.fileCount} files</h3>
                 <span className="font-mono text-[10px] text-mut">{report.archive.format}</span>
               </div>
               <div className="rounded-xl border border-hairline bg-obsidian p-2 font-mono text-[11px]">
@@ -110,13 +113,13 @@ export default function LeftPane({ report }: { report: ScanReport }) {
               </div>
               {report.archive.nestedPayloads.length > 0 ? (
                 <div className="mt-2 rounded-lg border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-[11.5px] leading-relaxed text-rose-100/90">
-                  <span className="font-semibold text-rose-200">Nested payloads:</span> {report.archive.nestedPayloads.map((e) => e.path).join(' · ')}
+                  <span className="font-semibold text-rose-200">Hidden runnable files inside:</span> {report.archive.nestedPayloads.map((e) => e.path).join(' · ')}
                 </div>
               ) : null}
             </div>
           ) : report.textPreview ? (
             <div className="mt-3">
-              <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Script preview (first lines)</h3>
+              <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Script text (first part)</h3>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-hairline bg-obsidian p-3 font-mono text-[10.5px] leading-relaxed text-zinc-400">{report.textPreview.slice(0, 3000)}</pre>
             </div>
           ) : (
@@ -126,7 +129,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
           )}
 
           <div className="mt-3 font-mono text-[10px] text-dim">
-            Inspected {new Date(report.scannedAt).toLocaleTimeString()} · computed locally via crypto.subtle{report.archive ? ' + JSZip' : ''}
+            Checked {new Date(report.scannedAt).toLocaleTimeString()} · done on this device — nothing was uploaded
           </div>
         </div>
       </section>
@@ -137,24 +140,24 @@ export default function LeftPane({ report }: { report: ScanReport }) {
   const gh = report.github
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
-      <PanelTitle kicker="Left pane · Target breakdown" title="Parsed URL & Publisher" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'URL SCAN'}</span>} />
+      <PanelTitle kicker="Step 2 · The basics" title="What this link really is" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'URL SCAN'}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <div className="rounded-xl border border-hairline bg-obsidian p-3">
           <div className="break-all font-mono text-[12px] font-bold leading-relaxed text-zinc-50">{report.normalizedUrl}</div>
           <div className="mt-3 divide-y divide-zinc-800/70 border-t border-zinc-800/70 pt-1">
-            <KvRow label="Protocol"><span className={report.protocol === 'https:' ? 'text-emerald-300' : 'text-rose-300'}>{report.protocol.replace(':', '').toUpperCase()}</span></KvRow>
-            <KvRow label="Host">{report.hostname}</KvRow>
-            <KvRow label="Registrable domain">{report.registrableDomain}</KvRow>
-            <KvRow label="Subdomain">{report.subdomain || '—'}</KvRow>
-            <KvRow label="Path">{report.path}</KvRow>
-            <KvRow label="Payload file">{report.fileName ?? '— (landing page)'}</KvRow>
+            <KvRow label="Encrypted? (HTTPS)"><span className={report.protocol === 'https:' ? 'text-emerald-300' : 'text-rose-300'}>{report.protocol.replace(':', '').toUpperCase()}</span></KvRow>
+            <KvRow label="Website it goes to">{report.hostname}</KvRow>
+            <KvRow label="Real website (ignore the rest)">{report.registrableDomain}</KvRow>
+            <KvRow label="Extra words in front">{report.subdomain || '—'}</KvRow>
+            <KvRow label="Page / file path">{report.path}</KvRow>
+            <KvRow label="File it would download">{report.fileName ?? '— (landing page)'}</KvRow>
           </div>
           <div className="mt-2 flex justify-end"><CopyButton text={report.normalizedUrl} label="Copy normalized URL" /></div>
         </div>
 
         {report.isGithubRelease ? (
           <div className="mt-3">
-            <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">GitHub publisher · live via api.github.com</h3>
+            <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">Who published this — live from GitHub</h3>
             {gh ? (
               <div className="rounded-xl border border-hairline bg-obsidian p-3">
                 <a href={gh.htmlUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-mono text-[13px] font-bold text-zinc-50 hover:text-emerald-300">
@@ -206,7 +209,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
           </div>
         ) : (
           <div className="mt-3 rounded-xl border border-hairline bg-obsidian px-3 py-2.5 text-[12px] leading-relaxed text-mut">
-            Not a GitHub Release URL, so reputation comes from the domain analysis in the centre pane. After downloading anything from it, drop the file into GateKeep for hash + magic-byte inspection before opening.
+            This is not a GitHub release link, so the verdict comes from the website checks in the middle pane. If you download anything from it, drop the file into GateKeep before opening it.
           </div>
         )}
       </div>

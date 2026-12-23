@@ -43,7 +43,10 @@ export async function inspectFileBuffer(name: string, buffer: ArrayBuffer, sourc
           detail: disguised.length
             ? `Archive hides runnable files behind innocent-looking names (${disguised.map((e) => e.path).join(', ')}). Double extensions are a classic mail-drop trick: Windows hides the real extension by default.`
             : `Archive contains runnable content: ${archive.nestedPayloads.map((e) => e.path).join(', ')}. Treat the archive as an installer, not a document.`,
-          severity: disguised.length ? 'high' : 'medium',
+          // Any runnable payload inside an archive is a high-severity signal:
+          // a zip that merely "contains an installer" is how most fake-setup
+          // bundles arrive, disguised or not.
+          severity: 'high',
           category: 'Archive',
           evidence: archive.nestedPayloads.map((e) => e.path).join('  ·  '),
         })
@@ -135,6 +138,25 @@ export async function inspectFileBuffer(name: string, buffer: ArrayBuffer, sourc
   }
   if (magic.format === 'ole' && (ext === '.msi')) {
     findings.push({ id: 'msi-note', title: 'MSI installer package (OLE compound file)', detail: 'MSI packages run with elevated privileges. Check the publisher signature before accepting the UAC prompt.', severity: 'medium', category: 'File type' })
+  }
+
+  // --- Provenance: bytes alone can never prove who published a binary ---
+  // GateKeep can verify the real format and fingerprint of a binary, but it
+  // cannot verify a code signature/publisher identity from the bytes in a
+  // browser. An unknown installable binary therefore can never score "Safe"
+  // on format checks alone — at best it is Caution until the SHA-256 matches
+  // the publisher's official published hash/signature.
+  const isInstallableBinary =
+    ['pe', 'elf', 'macho', 'macho-fat', 'dmg', 'apk'].includes(magic.format) ||
+    (magic.format === 'ole' && ext === '.msi')
+  if (isInstallableBinary) {
+    findings.push({
+      id: 'unknown-publisher',
+      title: 'Unknown publisher — identity can\u2019t be verified from the file alone',
+      detail: 'GateKeep verified what this file is and its fingerprint, but not who made it. Only run installable binaries whose SHA-256 (left pane) matches a hash or signature published on the maker\u2019s official website — a renamed or repacked binary will not match.',
+      severity: 'high',
+      category: 'Provenance',
+    })
   }
 
   // --- Entropy / obfuscation ---

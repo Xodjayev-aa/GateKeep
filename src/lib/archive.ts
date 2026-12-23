@@ -18,6 +18,7 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
   const entries: ArchiveEntry[] = []
   const scriptFindings: ScriptFinding[] = []
   let totalUncompressed = 0
+  let skippedLargeEntries = false
 
   for (const path of paths) {
     const file = zip.files[path]
@@ -37,19 +38,27 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
 
     if (!isDir) {
       // Extract text/script entries (and a header peek for executables) — bounded, in-memory only.
+      // Real-world archives can contain multi-hundred-MB entries; never pull
+      // those fully into memory just to peek at a header or scan a script.
       const shouldReadContent = SCRIPT_EXTS.has(ext) || TEXT_EXTS.has(ext) || entry.isExecutable || ext === '.xml'
-      if (shouldReadContent) {
+      const internalSize = (file as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? null
+      const contentCap = SCRIPT_EXTS.has(ext) || TEXT_EXTS.has(ext) || ext === '.xml' ? 4 * 1024 * 1024 : 32 * 1024 * 1024
+      if (shouldReadContent && internalSize !== null && internalSize > contentCap) {
+        entry.size = internalSize
+        totalUncompressed += internalSize
+        skippedLargeEntries = true
+      } else if (shouldReadContent) {
         try {
           const bytes = await file.async('uint8array')
           entry.size = bytes.length
           totalUncompressed += bytes.length
           if (bytes.length > 0) entry.magicLabel = detectMagicBytes(bytes).label
-          if ((SCRIPT_EXTS.has(ext) || TEXT_EXTS.has(ext)) && looksLikeText(bytes)) {
+          if ((SCRIPT_EXTS.has(ext) || TEXT_EXTS.has(ext)) && looksLikeText(bytes) && bytes.length <= contentCap) {
             const text = decodeText(bytes)
             scriptFindings.push(...scanScriptText(text, path))
           }
         } catch {
-          entry.size = null
+          entry.size = internalSize
         }
       } else {
         // Size without full extraction where JSZip exposes it internally
@@ -77,6 +86,7 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
   if (scriptFindings.length > 0) flags.push('embedded-script-findings')
   if (files.some((e) => e.depth > 4)) flags.push('deep-nesting')
   if (isApk) flags.push('android-apk')
+  if (skippedLargeEntries) flags.push('large-entries-listed-not-extracted')
 
   return {
     format: isApk ? 'Android APK (ZIP container)' : 'ZIP Archive',
