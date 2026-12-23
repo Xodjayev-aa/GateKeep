@@ -1,18 +1,31 @@
 # GateKeep — Pre-Download File & Link Guard
 
+[![Live demo](https://img.shields.io/badge/Live_demo-gatekeep--guard.vercel.app-10B981?style=for-the-badge)](https://gatekeep-guard.vercel.app)
+[![Tests](https://img.shields.io/badge/tests-52%20passing-brightgreen?style=for-the-badge)](#tests)
+[![Chrome extension](https://img.shields.io/badge/Chrome_extension-Manifest%20V3-27272A?style=for-the-badge)](extension/README.md)
+[![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+
+**Live demo: https://gatekeep-guard.vercel.app** · Built for security-conscious users who receive files and links from channels they don't fully trust.
+
 A production-grade, dark-mode cybersecurity web app that interrogates a suspicious
 download link or file **before you open it** — running 100% client-side in the
 browser. Nothing you drop in is ever uploaded.
 
 Built with **React + TypeScript + Tailwind CSS + JSZip**, with the heavy lifting
 (SHA-256, magic-byte sniffing, archive unpacking) done in a **Web Worker**.
+A companion **Chrome extension** (`extension/`) intercepts risky downloads and
+auto-opens the scanner with a verdict before you open the file.
+
+> **Try it in 20 seconds:** open the live demo → tap **Preset 1** (fake installer
+> link → Dangerous) → **Preset 2** (disguised zip → unpacked live → Dangerous) →
+> **Preset 3** (real GitHub release → Safe). Full 2-minute script: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Run it
 
 ```bash
 npm install
 npm run dev        # vite dev server on 0.0.0.0:5173
-npm test           # 44 unit tests (magic bytes, typosquatting, archive & script scanning, URL/GitHub trust)
+npm test           # 52 unit tests (magic bytes, typosquatting, archive & script scanning, URL/GitHub trust)
 npm run build      # tsc + production build → dist/
 npm run preview    # serve the production build
 ```
@@ -32,7 +45,7 @@ npm run preview    # serve the production build
 |---|---|
 | `hash.ts` | Real **SHA-256** via `crypto.subtle.digest` (copyable, VirusTotal-ready) |
 | `magic.ts` | **Magic-byte** detection — PE `MZ`, ZIP/APK `PK`, ELF, Mach-O/fat, PDF, PNG/JPEG, RAR, 7z, GZIP, OLE/MSI, DMG `koly` trailer, shebang/text — plus extension-spoof verdicts and Shannon entropy |
-| `archive.ts` | **JSZip unpacking in memory**: nested `.exe/.bat/.ps1/.vbs` payloads, double extensions, path traversal (`../`), zip-bomb ratio, APK detection via `AndroidManifest.xml`, embedded-script scanning |
+| `archive.ts` | **JSZip unpacking in memory**: nested `.exe/.bat/.ps1/.vbs` payloads, double extensions, path traversal (`../`), zip-bomb ratio, APK detection via `AndroidManifest.xml` + **dangerous-permission extraction** (SMS/contacts/camera/location…), embedded-script scanning |
 | `scriptScan.ts` | Line-level patterns: `Invoke-Expression`, `DownloadString`, `curl \| sh`, `base64 -d`, encoded/hidden PowerShell, `certutil`/`mshta`/`rundll32`, Run-key & scheduled-task persistence, Defender/firewall tampering, Discord/Telegram webhook exfiltration, credential-store access |
 | `typosquat.ts` | Punycode/homograph labels, **typosquatting** against 50+ top software brands (Levenshtein + confusable normalisation: `0→o`, `1→l`, `rn→m`…), raw-IP hosts, subdomain impersonation (`github.com.evil.io`), URL shorteners |
 | `inspectUrl.ts` | Insecure HTTP, `@`-userinfo tricks, odd ports, direct-payload detection, and for `github.com/{owner}/{repo}/releases…` a **live GitHub API** lookup (repo age, stars, forks, license, archived state, release assets + digests) to score publisher trust |
@@ -58,13 +71,42 @@ npm run preview    # serve the production build
 - Scan history (names + scores only) and the optional VirusTotal key live in
   `localStorage`. Clear them any time from the UI.
 
+## Architecture
+
+```
+User drops file / pastes URL
+        │
+        ▼
+┌──────────────────────────────┐   ┌─────────────────────────────────┐
+│ Web Worker (file scans)      │   │ Main thread (link scans)        │
+│  SHA-256 · magic bytes       │   │  URL parse · typosquat engine   │
+│  JSZip unpack · APK perms    │   │  GitHub API publisher trust     │
+│  script pattern scan         │   │  (cached 10 min, offline-safe)  │
+└──────────────┬───────────────┘   └────────────────┬────────────────┘
+               └──────────────┬─────────────────────┘
+                              ▼
+                 Transparent scoring (0–100)
+                 verdict-first 3-pane inspector
+Chrome extension ──?url=──► auto-scan on page load
+```
+
+Everything marked "file inspection" happens on-device. The only network calls
+the app itself makes are: GitHub's public metadata API (release links only),
+and — only if *you* enter a key — VirusTotal's hash lookup. The target URL's
+payload is never downloaded.
+
+## Demo
+
+See [`docs/DEMO.md`](docs/DEMO.md) for the timed 2-minute presentation script,
+fallback plan, and judge Q&A cheat sheet.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-44 tests across `src/lib/magic.test.ts`, `src/lib/typosquat.test.ts`, and
+52 tests across `src/lib/magic.test.ts`, `src/lib/typosquat.test.ts`, and
 `src/lib/inspect.test.ts` cover magic-byte detection, extension spoofing,
 entropy, Levenshtein/confusable typosquatting, punycode/IP/subdomain tricks,
 JSZip archive payload flagging, script patterns, SHA-256 known vectors, and

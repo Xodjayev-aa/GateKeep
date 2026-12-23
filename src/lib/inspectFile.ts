@@ -71,6 +71,17 @@ export async function inspectFileBuffer(name: string, buffer: ArrayBuffer, sourc
       if (archive.compressionRatio !== null && archive.compressionRatio > 100 && archive.totalUncompressedSize > 10 * 1024 * 1024) {
         findings.push({ id: 'zipbomb', title: 'Possible zip-bomb (extreme compression ratio)', detail: `Expands from ${formatBytes(archive.compressedSize)} to ${formatBytes(archive.totalUncompressedSize)} (~${archive.compressionRatio.toFixed(0)}×). Extract only in a sandbox with disk limits.`, severity: 'medium', category: 'Archive' })
       }
+      if (archive.apkPermissions && archive.apkPermissions.dangerous.length > 0) {
+        const dp = archive.apkPermissions.dangerous
+        findings.push({
+          id: 'apk-permissions',
+          title: `APK asks for ${dp.length} dangerous permission${dp.length === 1 ? '' : 's'}`,
+          detail: `This app wants access to: ${dp.join(', ')}. ${dp.length >= 3 ? 'That is a lot of sensitive access for a sideloaded app — read each one on Android\u2019s install screen and ask why it needs it.' : 'Check the install screen carefully and ask why it needs this access.'}${archive.apkPermissions.other.length ? ` It also lists ${archive.apkPermissions.other.length} ordinary permission(s): ${archive.apkPermissions.other.join(', ')}.` : ''}`,
+          severity: dp.length >= 3 ? 'high' : 'medium',
+          category: 'Android permissions',
+          evidence: dp.map((p) => `android.permission.${p}`).join('  ·  '),
+        })
+      }
       if (archive.nestedPayloads.length === 0 && archive.scriptFindings.length === 0 && archive.entries.length > 0) {
         findings.push({ id: 'archive-clean', title: 'Archive contents inspected — no nested payloads', detail: `Unpacked ${archive.fileCount} file(s) in memory. No embedded executables or scripts were hiding inside.`, severity: 'pass', category: 'Archive' })
       }

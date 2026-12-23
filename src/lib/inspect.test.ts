@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import JSZip from 'jszip'
 import { inspectFileBuffer } from './inspectFile'
-import { inspectUrl, parseGithubRelease, parseUrlInput, extractUrlParam } from './inspectUrl'
+import { inspectUrl, parseGithubRelease, parseUrlInput, extractUrlParam, clearGithubCache } from './inspectUrl'
+import { extractApkPermissions } from './archive'
 import { scanScriptText } from './scriptScan'
 import { sha256Hex, sha256Pure } from './hash'
 import { preset2 } from './presets'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); clearGithubCache() })
 
 async function makeZip(files: Record<string, string | Uint8Array>): Promise<ArrayBuffer> {
   const zip = new JSZip()
@@ -131,6 +132,36 @@ describe('archive scanner (JSZip in-memory unpacking)', () => {
   })
 })
 
+describe('APK permission scanner', () => {
+  const utf16le = (s: string) => {
+    const out = new Uint8Array(s.length * 2)
+    for (let i = 0; i < s.length; i++) { out[i * 2] = s.charCodeAt(i); out[i * 2 + 1] = 0 }
+    return out
+  }
+  it('extracts dangerous permissions from UTF-8 and UTF-16LE manifest string pools', () => {
+    const utf8Part = new TextEncoder().encode('xxandroid.permission.SEND_SMS\0android.permission.INTERNET\0yy')
+    const utf16Part = utf16le('android.permission.READ_CONTACTS')
+    const manifest = new Uint8Array([...utf8Part, 0x03, 0x00, ...utf16Part])
+    const perms = extractApkPermissions(manifest)
+    expect(perms.dangerous).toEqual(expect.arrayContaining(['SEND_SMS', 'READ_CONTACTS']))
+    expect(perms.other).toContain('INTERNET')
+    expect(perms.dangerous).not.toContain('INTERNET')
+  })
+  it('flags an APK asking for SMS/contacts/camera as high severity', async () => {
+    const manifestText = ['', 'android.permission.SEND_SMS', 'android.permission.READ_CONTACTS', 'android.permission.CAMERA', 'android.permission.INTERNET'].join('\0')
+    const buf = await makeZip({
+      'AndroidManifest.xml': new TextEncoder().encode(manifestText),
+      'classes.dex': new Uint8Array([0x64, 0x65, 0x78, 0x0a]),
+    })
+    const r = await inspectFileBuffer('totally-legit-flashlight.apk', buf)
+    expect(r.archive?.isApk).toBe(true)
+    expect(r.archive?.apkPermissions?.dangerous).toEqual(expect.arrayContaining(['SEND_SMS', 'READ_CONTACTS', 'CAMERA']))
+    const f = r.findings.find((x) => x.id === 'apk-permissions')
+    expect(f?.severity).toBe('high')
+    expect(f?.evidence).toContain('android.permission.SEND_SMS')
+  })
+})
+
 describe('URL inspection', () => {
   it('Preset 1 typosquatted fake installer URL → Dangerous + critical typosquat', async () => {
     const r = await inspectUrl('https://www.micros0ft.com/download/Windows11_Setup_Installer.exe', 'preset')
@@ -224,6 +255,31 @@ describe('URL inspection', () => {
     expect(r.github).toBeNull()
     expect(r.findings.some((f) => f.id === 'gh-unverified-payload' && f.severity === 'high')).toBe(true)
     expect(r.verdict).not.toBe('Safe')
+  })
+  it('caches GitHub metadata so repeat scans do not burn API quota', async () => {
+    let repoCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/releases/')) {
+          return { status: 200, json: async () => ({ tag_name: 'v1', name: 'v1', published_at: '2024-01-01T00:00:00Z', prerelease: false, draft: false, html_url: 'https://x', assets: [] }) }
+        }
+        repoCalls++
+        return {
+          status: 200,
+          json: async () => ({
+            full_name: 'cachetest/demo-tool', description: 'demo', html_url: 'https://github.com/cachetest/demo-tool', homepage: '',
+            created_at: '2020-01-01T00:00:00Z', stargazers_count: 5000, forks_count: 100, watchers_count: 5000,
+            open_issues_count: 3, license: { spdx_id: 'MIT' }, archived: false, default_branch: 'main',
+          }),
+        }
+      }),
+    )
+    const u = 'https://github.com/cachetest/demo-tool/releases'
+    await inspectUrl(u)
+    await inspectUrl(u)
+    await inspectUrl(u)
+    expect(repoCalls).toBe(1)
   })
   it('young low-star GitHub repo publishing an installer is flagged', async () => {
     vi.stubGlobal(

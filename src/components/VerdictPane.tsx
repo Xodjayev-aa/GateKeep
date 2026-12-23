@@ -220,6 +220,17 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
             {vtBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             Look up hash on VirusTotal
           </button>
+          {hashValid && (
+            <a
+              href={`https://www.virustotal.com/gui/search/${hash.trim().toLowerCase()}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-hairline bg-panel px-4 py-2 text-[12px] font-semibold text-zinc-200 transition hover:border-emerald-400/40 hover:text-emerald-200"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              No key? Open this fingerprint on VirusTotal.com instead
+            </a>
+          )}
           {!apiKey.trim() && (
             <div className="mt-1.5 text-center font-mono text-[10px] leading-relaxed text-dim">
               This button needs a free VirusTotal key.{' '}

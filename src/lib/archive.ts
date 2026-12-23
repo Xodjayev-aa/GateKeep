@@ -1,11 +1,60 @@
 import JSZip from 'jszip'
-import type { ArchiveEntry, ArchiveReport, ScriptFinding } from './types'
+import type { ApkPermissions, ArchiveEntry, ArchiveReport, ScriptFinding } from './types'
 import { extensionOf, isDoubleExtension, detectMagicBytes } from './magic'
 import { scanScriptText, decodeText, looksLikeText } from './scriptScan'
 
 export const EXECUTABLE_EXTS = new Set(['.exe', '.scr', '.msi', '.dll', '.com', '.pif', '.bat', '.cmd', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.hta', '.jar', '.apk', '.dmg', '.sh', '.elf', '.so', '.bin', '.app', '.lnk'])
 export const SCRIPT_EXTS = new Set(['.bat', '.cmd', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.sh', '.py', '.rb', '.pl', '.hta'])
 const TEXT_EXTS = new Set(['.txt', '.md', '.json', '.xml', '.html', '.htm', '.ini', '.cfg', '.log', '.csv', '.yaml', '.yml', '.toml'])
+
+/** Android permissions Android treats as sensitive at install/run time. */
+export const DANGEROUS_APK_PERMISSIONS = new Set([
+  'SEND_SMS', 'RECEIVE_SMS', 'READ_SMS', 'RECEIVE_MMS', 'RECEIVE_WAP_PUSH',
+  'READ_CONTACTS', 'WRITE_CONTACTS', 'GET_ACCOUNTS',
+  'READ_CALL_LOG', 'WRITE_CALL_LOG', 'READ_PHONE_STATE', 'CALL_PHONE', 'USE_SIP', 'PROCESS_OUTGOING_CALLS', 'READ_PRIVILEGED_PHONE_STATE',
+  'RECORD_AUDIO', 'CAMERA',
+  'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION',
+  'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'MANAGE_EXTERNAL_STORAGE',
+  'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'READ_MEDIA_VISUAL_USER_SELECTED',
+  'BODY_SENSORS', 'BODY_SENSORS_BACKGROUND', 'ACTIVITY_RECOGNITION',
+  'POST_NOTIFICATIONS', 'NEARBY_WIFI_DEVICES', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN', 'BLUETOOTH_ADVERTISE',
+  'REQUEST_INSTALL_PACKAGES', 'INSTALL_PACKAGES', 'DELETE_PACKAGES',
+  'SYSTEM_ALERT_WINDOW', 'WRITE_SETTINGS', 'QUERY_ALL_PACKAGES',
+])
+
+function latin1String(bytes: Uint8Array): string {
+  let out = ''
+  const CHUNK = 8192
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    out += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+  }
+  return out
+}
+
+/**
+ * Extracts requested-android.permission.* strings from a (usually binary)
+ * AndroidManifest.xml. Binary XML keeps a string pool (UTF-8 or UTF-16LE);
+ * scanning both the raw latin1 view and a NUL-stripped view recovers the
+ * permission names from either encoding. Best-effort by design: it lists
+ * permissions that are named in the manifest, which is exactly the set
+ * Android shows on the install screen.
+ */
+export function extractApkPermissions(manifestBytes: Uint8Array): ApkPermissions {
+  const latin = latin1String(manifestBytes)
+  const compact = latin.replace(/\0/g, '')
+  const haystack = `${latin}\n${compact}`
+  const found = new Set<string>()
+  const re = /android\.permission\.([A-Z][A-Z0-9_]{2,60})/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(haystack)) !== null) found.add(m[1])
+  const dangerous: string[] = []
+  const other: string[] = []
+  for (const p of [...found].sort()) {
+    if (DANGEROUS_APK_PERMISSIONS.has(p)) dangerous.push(p)
+    else other.push(p)
+  }
+  return { dangerous, other }
+}
 
 export function isNestedPayload(entry: ArchiveEntry): boolean {
   if (entry.isDirectory) return false
@@ -19,6 +68,9 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
   const scriptFindings: ScriptFinding[] = []
   let totalUncompressed = 0
   let skippedLargeEntries = false
+  const apkDangerous = new Set<string>()
+  const apkOther = new Set<string>()
+  let seenManifest = false
 
   for (const path of paths) {
     const file = zip.files[path]
@@ -53,6 +105,12 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
           entry.size = bytes.length
           totalUncompressed += bytes.length
           if (bytes.length > 0) entry.magicLabel = detectMagicBytes(bytes).label
+          if (path.toLowerCase().endsWith('androidmanifest.xml')) {
+            const perms = extractApkPermissions(bytes)
+            perms.dangerous.forEach((p) => apkDangerous.add(p))
+            perms.other.forEach((p) => apkOther.add(p))
+            seenManifest = true
+          }
           if ((SCRIPT_EXTS.has(ext) || TEXT_EXTS.has(ext)) && looksLikeText(bytes) && bytes.length <= contentCap) {
             const text = decodeText(bytes)
             scriptFindings.push(...scanScriptText(text, path))
@@ -87,6 +145,9 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
   if (files.some((e) => e.depth > 4)) flags.push('deep-nesting')
   if (isApk) flags.push('android-apk')
   if (skippedLargeEntries) flags.push('large-entries-listed-not-extracted')
+  const apkPermissions: ApkPermissions | undefined =
+    isApk && seenManifest ? { dangerous: [...apkDangerous].sort(), other: [...apkOther].sort() } : undefined
+  if (apkPermissions && apkPermissions.dangerous.length > 0) flags.push('apk-dangerous-permissions')
 
   return {
     format: isApk ? 'Android APK (ZIP container)' : 'ZIP Archive',
@@ -99,6 +160,7 @@ export async function inspectArchive(buffer: ArrayBuffer, fileName: string): Pro
     nestedPayloads,
     scriptFindings,
     isApk,
+    apkPermissions,
     flags,
   }
 }

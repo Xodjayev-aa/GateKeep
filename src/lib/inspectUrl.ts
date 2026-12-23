@@ -8,6 +8,16 @@ function uid() {
   return `url-${Date.now()}-${counter}`
 }
 
+// In-memory cache for GitHub metadata (10 min). Repeated scans of the same
+// repo during a demo/session reuse the first result instead of burning the
+// unauthenticated GitHub API allowance (60 req/hr per IP).
+const GH_CACHE_TTL_MS = 10 * 60 * 1000
+const ghCache = new Map<string, { at: number; meta: GithubMeta }>()
+
+export function clearGithubCache(): void {
+  ghCache.clear()
+}
+
 const DOWNLOAD_EXTS = new Set(['.exe', '.msi', '.dmg', '.pkg', '.apk', '.ipa', '.zip', '.rar', '.7z', '.bat', '.cmd', '.ps1', '.vbs', '.js', '.sh', '.jar', '.bin', '.deb', '.rpm', '.appimage'])
 
 /**
@@ -66,6 +76,10 @@ async function fetchJson(url: string, timeoutMs = 9000): Promise<{ status: numbe
 }
 
 export async function fetchGithubMeta(owner: string, repo: string, tag: string | null): Promise<GithubMeta> {
+  const cacheKey = `${owner.toLowerCase()}/${repo.toLowerCase()}@${tag ?? 'latest'}`
+  const hit = ghCache.get(cacheKey)
+  if (hit && Date.now() - hit.at < GH_CACHE_TTL_MS) return hit.meta
+
   const repoRes = await fetchJson(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`)
   if (repoRes.status === 404) throw new Error(`GitHub repo ${owner}/${repo} was not found (404).`)
   if (repoRes.status === 403) throw new Error('GitHub API rate limit reached (403). Wait a minute and re-scan — domain trust still applies.')
@@ -102,7 +116,7 @@ export async function fetchGithubMeta(owner: string, repo: string, tag: string |
     release = null
   }
 
-  return {
+  const meta: GithubMeta = {
     owner,
     repo,
     fullName: String(r.full_name ?? `${owner}/${repo}`),
@@ -120,6 +134,8 @@ export async function fetchGithubMeta(owner: string, repo: string, tag: string |
     defaultBranch: String(r.default_branch ?? 'main'),
     release,
   }
+  ghCache.set(cacheKey, { at: Date.now(), meta })
+  return meta
 }
 
 export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 'local'): Promise<UrlReport> {
@@ -271,7 +287,7 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
       }
       if (github.release) {
         const rel = github.release
-        findings.push({ id: 'gh-release', title: `Release ${rel.tag} · ${rel.assets.length} asset(s)`, detail: `${rel.name}${rel.prerelease ? ' (pre-release)' : ''}${rel.isDraft ? ' (draft)' : ''} — published ${rel.publishedAt ? rel.publishedAt.slice(0, 10) : 'unknown date'}. ${rel.assets.map((a) => a.name).slice(0, 4).join(', ')}${rel.assets.length > 4 ? '…' : ''}`, severity: 'info', category: 'GitHub release' })
+        findings.push({ id: 'gh-release', title: `Release ${rel.tag} · ${rel.assets.length} asset(s)`, detail: `${rel.name}${rel.prerelease ? ' (pre-release)' : ''}${rel.isDraft ? ' (draft)' : ''} — published ${rel.publishedAt ? rel.publishedAt.slice(0, 10) : 'unknown date'}. ${rel.assets.length > 0 ? rel.assets.map((a) => a.name).slice(0, 4).join(', ') + (rel.assets.length > 4 ? '…' : '') : 'No downloadable assets are listed through the GitHub API for this release (some projects host files via their release page or website instead) — always download from the linked release page.'}`, severity: 'info', category: 'GitHub release' })
         const withDigest = rel.assets.filter((a) => a.digest).length
         if (rel.assets.length > 0 && withDigest === rel.assets.length) {
           findings.push({ id: 'gh-digest', title: 'Release assets carry SHA-256 digests', detail: 'GitHub publishes digests for these assets — compare them after downloading (GateKeep shows the hash for dropped files).', severity: 'pass', category: 'GitHub release' })
