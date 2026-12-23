@@ -21,7 +21,7 @@ export default function CenterPane({ report }: { report: ScanReport }) {
   const isFile = report.kind === 'file'
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
+    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
       <PanelTitle
         kicker="Step 2 · The evidence"
         title={isFile ? 'Why we think so' : 'Website checks, in plain English'}

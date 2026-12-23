@@ -86,7 +86,7 @@ export function LoadingInspector({ status }: { status: string }) {
         </ol>
         <div className="mt-2 font-mono text-[10px] text-dim">STAY ON THIS TAB — NOTHING IS BEING UPLOADED</div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[340px_minmax(0,1fr)_360px]">
+      <div className="grid gap-3 xl:grid-cols-[320px_minmax(0,1fr)_340px]">
         <SkeletonPane label="What this is" />
         <SkeletonPane label="Why we think so" />
         <SkeletonPane label="Your verdict" />
@@ -119,7 +119,7 @@ export default function Inspector({ report }: { report: ScanReport }) {
               : 'No serious problems found. Details are in the panes below.'}
           </p>
         </div>
-        <div className="shrink-0 text-right">
+        <div className="min-w-0 text-right">
           <div className="break-all font-mono text-[11px] font-semibold text-zinc-100">
             {report.kind === 'file' ? report.name : report.hostname}
           </div>
@@ -129,10 +129,10 @@ export default function Inspector({ report }: { report: ScanReport }) {
         </div>
       </div>
 
-      <div className="grid items-start gap-3 lg:h-[720px] lg:grid-cols-[340px_minmax(0,1fr)_360px]">
-        <div className="rise rise-1 min-h-0 lg:h-full"><LeftPane report={report} /></div>
-        <div className="rise rise-2 min-h-0 lg:h-full"><CenterPane report={report} /></div>
-        <div className="rise rise-3 min-h-0 lg:h-full"><VerdictPane report={report} /></div>
+      <div className="grid items-start gap-3 xl:h-[720px] xl:grid-cols-[320px_minmax(0,1fr)_340px]">
+        <div className="rise rise-1 min-h-0 min-w-0 xl:h-full"><LeftPane report={report} /></div>
+        <div className="rise rise-2 min-h-0 min-w-0 xl:h-full"><CenterPane report={report} /></div>
+        <div className="rise rise-3 min-h-0 min-w-0 xl:h-full"><VerdictPane report={report} /></div>
       </div>
       <p className="mt-2 text-center font-mono text-[10px] text-dim sm:hidden">Tip: open each pane to see the full evidence — the verdict is step 3.</p>
     </section>
