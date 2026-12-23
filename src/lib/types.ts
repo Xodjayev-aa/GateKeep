@@ -46,6 +46,13 @@ export interface ArchiveEntry {
   magicLabel?: string
 }
 
+export interface ApkPermissions {
+  /** Normalised names without the android.permission. prefix, e.g. SEND_SMS */
+  dangerous: string[]
+  /** Other android.permission.* strings found in the manifest */
+  other: string[]
+}
+
 export interface ArchiveReport {
   format: string
   entryCount: number
@@ -57,6 +64,7 @@ export interface ArchiveReport {
   nestedPayloads: ArchiveEntry[]
   scriptFindings: ScriptFinding[]
   isApk: boolean
+  apkPermissions?: ApkPermissions
   flags: string[]
 }
 

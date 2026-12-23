@@ -116,6 +116,26 @@ export default function LeftPane({ report }: { report: ScanReport }) {
                   <span className="font-semibold text-rose-200">Hidden runnable files inside:</span> {report.archive.nestedPayloads.map((e) => e.path).join(' · ')}
                 </div>
               ) : null}
+              {report.archive.apkPermissions && (report.archive.apkPermissions.dangerous.length > 0 || report.archive.apkPermissions.other.length > 0) && (
+                <div className="mt-2 rounded-lg border border-hairline bg-obsidian px-3 py-2.5">
+                  <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">Permissions this app asks for</div>
+                  {report.archive.apkPermissions.dangerous.length > 0 && (
+                    <div className="mb-1.5 flex flex-wrap gap-1">
+                      {report.archive.apkPermissions.dangerous.map((perm) => (
+                        <span key={perm} className="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-200">{perm}</span>
+                      ))}
+                    </div>
+                  )}
+                  {report.archive.apkPermissions.other.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {report.archive.apkPermissions.other.map((perm) => (
+                        <span key={perm} className="rounded border border-hairline bg-panel px-1.5 py-0.5 font-mono text-[9px] text-mut">{perm}</span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-dim">Red = sensitive access (messages, contacts, camera, location…). Ask why a flashlight app needs it.</p>
+                </div>
+              )}
             </div>
           ) : report.textPreview ? (
             <div className="mt-3">
@@ -194,7 +214,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
                           <span className="shrink-0 tabular text-dim">{formatBytes(a.size)}</span>
                         </div>
                       ))}
-                      {gh.release.assets.length === 0 && <div className="text-[11px] text-dim">No assets in API response.</div>}
+                      {gh.release.assets.length === 0 && <div className="text-[11px] text-dim">No assets listed via the API — this project may link its files from the release page itself.</div>}
                     </div>
                   </div>
                 )}

@@ -15,6 +15,7 @@ before opening the file.
 | `manifest.json` | MV3 manifest: `downloads` + `activeTab` permissions, service worker, toolbar popup |
 | `background.js` | Listens to `chrome.downloads.onCreated`; opens `GATEKEEP_URL/?url=…` in a new tab for risky downloads |
 | `popup.html` | Toolbar popup linking to the full scanner |
+| `icon16/32/48/128.png` | Emerald shield toolbar/app icons |
 
 ## Install (unpacked)
 
