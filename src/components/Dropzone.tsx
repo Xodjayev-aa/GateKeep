@@ -21,7 +21,7 @@ export default function Dropzone({ busy, onFile, onSampleScript }: Props) {
   }
 
   return (
-    <section className="rounded-2xl border border-hairline bg-panel">
+    <section className="min-w-0 rounded-2xl border border-hairline bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
           <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">Option B · You have a file</div>

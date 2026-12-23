@@ -59,7 +59,7 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset, initi
   }
 
   return (
-    <section className="rounded-2xl border border-hairline bg-panel shadow-glow">
+    <section className="min-w-0 rounded-2xl border border-hairline bg-panel shadow-glow">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
           <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-dim">Option A · You have a link</div>

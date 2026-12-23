@@ -110,7 +110,7 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
   const worst = useMemo(() => report.findings.find((f) => f.severity === 'critical') ?? report.findings.find((f) => f.severity === 'high'), [report])
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
+    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
       <PanelTitle kicker="Step 3 · Your verdict" title="Should you open this?" right={<VerdictBadge verdict={report.verdict} />} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <ScoreRing score={report.score} verdict={report.verdict} />
