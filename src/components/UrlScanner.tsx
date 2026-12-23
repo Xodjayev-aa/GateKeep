@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link2, ScanSearch, ShieldAlert, Archive, BadgeCheck, Loader2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link2, ScanSearch, ShieldAlert, Archive, BadgeCheck, Loader2, Puzzle } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 interface Props {
@@ -7,6 +7,8 @@ interface Props {
   activePreset: number | null
   onScan: (url: string) => void
   onPreset: (n: 1 | 2 | 3) => void
+  /** URL arriving via the ?url= deep link (Chrome extension) — prefilled + auto-scanned by App. */
+  initialUrl?: string | null
 }
 
 const PRESETS = [
@@ -39,8 +41,17 @@ const PRESETS = [
   },
 ]
 
-export default function UrlScanner({ busy, activePreset, onScan, onPreset }: Props) {
+export default function UrlScanner({ busy, activePreset, onScan, onPreset, initialUrl }: Props) {
   const [value, setValue] = useState('')
+  const [fromExtension, setFromExtension] = useState(false)
+
+  // Prefill when the page was opened via a ?url= deep link (Chrome extension).
+  useEffect(() => {
+    if (initialUrl) {
+      setValue(initialUrl)
+      setFromExtension(true)
+    }
+  }, [initialUrl])
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -82,6 +93,11 @@ export default function UrlScanner({ busy, activePreset, onScan, onPreset }: Pro
             Inspect URL
           </button>
         </div>
+        {fromExtension && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/[0.07] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-emerald-200">
+            <Puzzle className="h-3 w-3" /> FROM GATEKEEP CHROME EXTENSION · AUTO-SCANNING THE INTERCEPTED DOWNLOAD URL
+          </p>
+        )}
         <p className="mt-2 font-mono text-[11px] leading-relaxed text-dim">
           Punycode/homograph · typosquatting vs top software brands · raw-IP &amp; HTTP · subdomain tricks · live GitHub publisher trust — parsed locally, payload never fetched.
         </p>

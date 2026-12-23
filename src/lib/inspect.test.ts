@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import JSZip from 'jszip'
 import { inspectFileBuffer } from './inspectFile'
-import { inspectUrl, parseGithubRelease, parseUrlInput } from './inspectUrl'
+import { inspectUrl, parseGithubRelease, parseUrlInput, extractUrlParam } from './inspectUrl'
 import { scanScriptText } from './scriptScan'
 import { sha256Hex, sha256Pure } from './hash'
 import { preset2 } from './presets'
@@ -132,6 +132,17 @@ describe('URL inspection', () => {
     const r = await inspectUrl('https://xn--pypal-4ve.com/login')
     expect(r.domain.isPunycode).toBe(true)
     expect(r.findings.some((f) => f.id === 'punycode')).toBe(true)
+  })
+  it('extracts ?url= deep links (Chrome extension flow) and rejects junk schemes', () => {
+    expect(extractUrlParam('?url=https%3A%2F%2Fwww.micros0ft.com%2Fsetup.exe')).toBe('https://www.micros0ft.com/setup.exe')
+    expect(extractUrlParam('?url=http%3A%2F%2F185.220.101.47%2Fa.exe%3Fx%3D1%26y%3D2')).toBe('http://185.220.101.47/a.exe?x=1&y=2')
+    expect(extractUrlParam('')).toBeNull()
+    expect(extractUrlParam('?other=1')).toBeNull()
+    expect(extractUrlParam('?url=')).toBeNull()
+    expect(extractUrlParam('?url=%20%20')).toBeNull()
+    expect(extractUrlParam('?url=blob%3Ahttps%3A%2F%2Fexample.com%2Fx.exe')).toBeNull()
+    expect(extractUrlParam('?url=javascript%3Aalert(1)')).toBeNull()
+    expect(extractUrlParam('?url=data%3Atext%2Fhtml%2Cevil')).toBeNull()
   })
   it('prepends https:// when the scheme is missing and rejects garbage', async () => {
     expect(parseUrlInput('github.com/microsoft/vscode/releases').protocol).toBe('https:')

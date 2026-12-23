@@ -5,7 +5,7 @@ import Dropzone from './components/Dropzone'
 import Inspector, { EmptyInspector, LoadingInspector } from './components/Inspector'
 import { verdictStyles, VerdictBadge } from './components/ui'
 import type { ScanReport } from './lib/types'
-import { inspectUrl } from './lib/inspectUrl'
+import { inspectUrl, extractUrlParam } from './lib/inspectUrl'
 import { inspectFileInWorker } from './lib/inspectService'
 import { preset1, preset2, preset3, sampleScript } from './lib/presets'
 import { cn } from './lib/cn'
@@ -42,6 +42,8 @@ export default function App() {
   const [workerNote, setWorkerNote] = useState(true)
   const inspectorRef = useRef<HTMLDivElement>(null)
   const runIdRef = useRef(0)
+  const deepLinkRef = useRef(false)
+  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null)
 
   useEffect(() => {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 12))) } catch { /* ignore */ }
@@ -67,9 +69,9 @@ export default function App() {
     setActivePreset(null)
   }, [])
 
-  const handleUrl = useCallback(async (url: string) => {
+  const handleUrl = useCallback(async (url: string, viaExtension = false) => {
     const run = ++runIdRef.current
-    setBusy(true); setError(null); setStatus('Parsing URL.host & checking it against typosquat / homograph rules…')
+    setBusy(true); setError(null); setStatus(viaExtension ? 'Chrome extension intercepted a risky download — auto-inspecting its URL before you open it…' : 'Parsing URL host & checking it against typosquat / homograph rules…')
     try {
       const r = await inspectUrl(url, 'local')
       if (runIdRef.current !== run) return
@@ -79,6 +81,23 @@ export default function App() {
       fail(e instanceof Error ? e.message : 'URL inspection failed.')
     }
   }, [finish, fail])
+
+  // ?url= deep link (GateKeep Chrome extension / shared links): read once on
+  // page load, prefill the scanner, auto-run the URL inspector, then scrub
+  // the parameter from the address bar so a refresh doesn't re-scan.
+  useEffect(() => {
+    if (deepLinkRef.current) return
+    const param = extractUrlParam(window.location.search)
+    if (!param) return
+    deepLinkRef.current = true
+    setDeepLinkUrl(param)
+    try {
+      const clean = new URL(window.location.href)
+      clean.searchParams.delete('url')
+      window.history.replaceState({}, '', clean.toString())
+    } catch { /* history API unavailable — scan still runs */ }
+    void handleUrl(param, true)
+  }, [handleUrl])
 
   const handleFile = useCallback(async (file: File) => {
     const run = ++runIdRef.current
@@ -195,7 +214,7 @@ export default function App() {
 
         {/* Inputs */}
         <div className="grid gap-4 xl:grid-cols-2">
-          <UrlScanner busy={busy} activePreset={activePreset} onScan={handleUrl} onPreset={handlePreset} />
+          <UrlScanner busy={busy} activePreset={activePreset} onScan={(u) => void handleUrl(u)} onPreset={handlePreset} initialUrl={deepLinkUrl} />
           <Dropzone busy={busy} onFile={handleFile} onSampleScript={handleSample} />
         </div>
 

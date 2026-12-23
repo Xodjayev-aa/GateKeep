@@ -10,6 +10,24 @@ function uid() {
 
 const DOWNLOAD_EXTS = new Set(['.exe', '.msi', '.dmg', '.pkg', '.apk', '.ipa', '.zip', '.rar', '.7z', '.bat', '.cmd', '.ps1', '.vbs', '.js', '.sh', '.jar', '.bin', '.deb', '.rpm', '.appimage'])
 
+/**
+ * Reads the `?url=` deep-link parameter (sent by the GateKeep Chrome extension
+ * and by shared links). Returns null for missing/empty values and for
+ * non-web schemes (blob:, data:, chrome:, javascript:, file:) which must
+ * never be auto-inspected.
+ */
+export function extractUrlParam(search: string): string | null {
+  try {
+    const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+    const raw = params.get('url')?.trim()
+    if (!raw) return null
+    if (/^(blob|data|chrome|chrome-extension|javascript|file|about):/i.test(raw)) return null
+    return raw
+  } catch {
+    return null
+  }
+}
+
 export function parseUrlInput(raw: string): URL {
   const trimmed = raw.trim()
   if (!trimmed) throw new Error('Paste a download URL first.')

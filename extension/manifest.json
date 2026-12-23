@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "GateKeep — Pre-Download File & Link Guard",
+  "version": "1.0.0",
+  "description": "Intercepts risky downloads and inspects URLs, GitHub releases, and archives before you open them.",
+  "permissions": ["downloads", "activeTab"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GateKeep Scanner"
+  }
+}

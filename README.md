@@ -70,6 +70,29 @@ entropy, Levenshtein/confusable typosquatting, punycode/IP/subdomain tricks,
 JSZip archive payload flagging, script patterns, SHA-256 known vectors, and
 URL/GitHub scoring (with mocked GitHub API responses — no network needed).
 
+## Deploy to Vercel
+
+1. Vercel Dashboard → **Add New → Project** → import `Xodjayev-aa/GateKeep` → **Deploy**
+   (settings are codified in `vercel.json`: Vite, `npm run build`, output `dist/`).
+2. Production deploys track the `main` branch. Optionally rename the URL in
+   Project → Settings → Domains (e.g. `gatekeep-guard.vercel.app`).
+
+## `?url=` deep link + Chrome extension
+
+Opening GateKeep with `?url=<encoded URL>` (e.g.
+`https://gatekeep-guard.vercel.app/?url=https%3A%2F%2F…%2Fsetup.exe`) makes the
+app prefill the Link Guard, show a "from GateKeep Chrome extension" badge,
+auto-run the URL inspector on load, then scrub the parameter from the address
+bar. Parsing lives in `extractUrlParam()` (`src/lib/inspectUrl.ts`), which
+rejects `blob:`/`data:`/`javascript:` etc.
+
+The lightweight MV3 extension in [`extension/`](extension/README.md)
+(`manifest.json`, `background.js`, `popup.html`) hooks
+`chrome.downloads.onCreated`: risky downloads (`.exe/.apk/.zip/.dmg/.msi/.bat/.ps1/.sh`…)
+open `GATEKEEP_URL/?url=<download URL>` in a new tab for an automatic verdict.
+Set `GATEKEEP_URL` in `extension/background.js` to your deployed origin, then
+load the folder unpacked via `chrome://extensions` → Developer mode → Load unpacked.
+
 ## Honest limits
 
 GateKeep is a heuristic pre-flight check, not an antivirus. A Safe score means
