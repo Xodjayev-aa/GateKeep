@@ -72,3 +72,58 @@ describe('analyzeHostname', () => {
     expect(analyzeHostname('example.com').typosquat).toBeUndefined()
   })
 })
+
+describe('shared-hosting platforms (vercel.app class of false positives)', () => {
+  it('does not typosquat-flag gatekeep-guard.vercel.app as kernel.org', () => {
+    const d = analyzeHostname('gatekeep-guard.vercel.app')
+    expect(d.isSharedHosting).toBe(true)
+    expect(d.sharedHostingPlatform).toBe('vercel.app')
+    expect(d.typosquat).toBeUndefined()
+    expect(d.tldSwap).toBeUndefined()
+  })
+  it('treats github.io / gitlab.io as shared platforms, not cross-typosquats', () => {
+    expect(analyzeHostname('github.io').isSharedHosting).toBe(true)
+    expect(analyzeHostname('github.io').typosquat).toBeUndefined()
+    expect(analyzeHostname('user.gitlab.io').isSharedHosting).toBe(true)
+    expect(analyzeHostname('user.gitlab.io').typosquat).toBeUndefined()
+    expect(analyzeHostname('netlify.app').isSharedHosting).toBe(true)
+    expect(analyzeHostname('pages.dev').isSharedHosting).toBe(true)
+  })
+  it('still flags confusable typosquats on any ending', () => {
+    expect(analyzeHostname('g00gle.net').typosquat?.target).toBe('google')
+    expect(analyzeHostname('micros0ft.net').typosquat?.targetDomain).toBe('microsoft.com')
+  })
+  it('does not flag 2-edit coincidences across different endings', () => {
+    // vercel(kernel) and github(gitlab) pairs are different-TLD coincidences
+    expect(analyzeHostname('vercel.app').typosquat).toBeUndefined()
+    expect(analyzeHostname('kernel.org').isTrustedExact).toBe(true)
+  })
+})
+
+describe('TLD-swap detection (exact brand, wrong ending)', () => {
+  it('flags google.cm, microsoft.net, github.xyz against the right brand', () => {
+    expect(analyzeHostname('google.cm').tldSwap?.targetDomain).toBe('google.com')
+    expect(analyzeHostname('microsoft.net').tldSwap?.targetDomain).toBe('microsoft.com')
+    const gh = analyzeHostname('github.xyz')
+    expect(gh.tldSwap?.targetDomain).toBe('github.com')
+    expect(gh.typosquat).toBeUndefined()
+  })
+  it('passes official regional and alternate domains', () => {
+    for (const d of ['google.de', 'google.co.uk', 'microsoft.de', 'docker.io', 'google.org', 'meta.ai', 'zoom.com', 'mozilla.com']) {
+      expect(analyzeHostname(d).tldSwap, d).toBeUndefined()
+      expect(analyzeHostname(d).typosquat, d).toBeUndefined()
+    }
+  })
+})
+
+describe('brand embedding detection', () => {
+  it('flags secure-paypal style lure domains', () => {
+    expect(analyzeHostname('secure-paypal.com').brandEmbedding?.brand).toBe('paypal')
+    expect(analyzeHostname('paypal-secure.com').brandEmbedding?.brand).toBe('paypal')
+  })
+  it('does not flag legitimate brand-adjacent domains', () => {
+    expect(analyzeHostname('google-cloud.com').brandEmbedding).toBeUndefined()
+    expect(analyzeHostname('microsoftonline.com').brandEmbedding).toBeUndefined()
+    expect(analyzeHostname('microsoftonline.com').typosquat).toBeUndefined()
+  })
+})

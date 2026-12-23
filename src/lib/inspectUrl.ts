@@ -229,6 +229,47 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
     findings.push({ id: 'subdomain-trick', title: 'Subdomain impersonation', detail: `The host reads like “${domain.impersonatedBrand}” but you are actually going to ${domain.registrableDomain}. Always check the registrable domain (last two labels).`, severity: 'critical', category: 'Domain', evidence: hostname })
   }
 
+  // ---- Shared-hosting platform (vercel.app, github.io, netlify.app…) ----
+  if (domain.isSharedHosting) {
+    checks.push({ id: 'shared-hosting', label: `Shared hosting domain (${domain.registrableDomain})`, status: 'warn', detail: `Anyone can publish under ${domain.registrableDomain} — the exact subdomain (“${domain.subdomain || hostname}”) is the publisher. Judge that name, not the platform.` })
+    findings.push({
+      id: 'shared-hosting',
+      title: downloadExtension ? 'Direct download hosted on a shared platform' : 'Shared-hosting domain — publisher is the subdomain',
+      detail: downloadExtension
+        ? `“${fileName ?? downloadExtension}” is served from ${hostname}, a free shared-hosting subdomain anyone can deploy. There is no publisher reputation attached to ${domain.registrableDomain} itself — verify the exact subdomain and the file's fingerprint against the maker's official site.`
+        : `${hostname} sits on ${domain.registrableDomain}, a shared-hosting platform where anyone can publish for free. The platform being legitimate does not vouch for this specific subdomain — check the exact name above.`,
+      severity: downloadExtension ? 'high' : 'low',
+      category: 'Domain',
+      evidence: hostname,
+    })
+  }
+
+  // ---- TLD swap: exact brand name, wrong ending (google.cm) ----
+  if (domain.tldSwap) {
+    checks.push({ id: 'tld-swap', label: `Brand name with wrong ending (looks like ${domain.tldSwap.targetDomain})`, status: 'fail', detail: `Uses the exact name “${domain.sld}” but ends in .${domain.tld} instead of the real brand's ending. Classic look-alike registration.` })
+    findings.push({
+      id: 'tld-swap',
+      title: `Look-alike domain: ${domain.registrableDomain} borrows the ${domain.sld} name`,
+      detail: `The real ${domain.sld} is ${domain.tldSwap.targetDomain}. This domain copies the exact brand name under a different ending (.${domain.tld}) — a long-lived phishing trick (e.g. google.cm).${downloadExtension ? ' It also points straight at a downloadable file, which raises the stakes.' : ''}`,
+      severity: downloadExtension ? 'high' : 'medium',
+      category: 'Domain',
+      evidence: `${domain.registrableDomain}  ≠  ${domain.tldSwap.targetDomain}`,
+    })
+  }
+
+  // ---- Brand embedding: secure-paypal style domains ----
+  if (domain.brandEmbedding) {
+    checks.push({ id: 'brand-embedding', label: `Brand name embedded with lure words (${domain.brandEmbedding.brand})`, status: 'fail', detail: `The domain stuffs the ${domain.brandEmbedding.brand} name together with trust words like “secure/login” — a classic impersonation pattern. Real brands don’t need to say it in the domain.` })
+    findings.push({
+      id: 'brand-embedding',
+      title: `Brand name embedded in domain (${domain.brandEmbedding.targetDomain} look-alike)`,
+      detail: `“${domain.registrableDomain}” embeds the ${domain.brandEmbedding.brand} name next to lure words. Attackers register these so a rushed reader sees the brand and trusts the link.`,
+      severity: downloadExtension ? 'high' : 'medium',
+      category: 'Domain',
+      evidence: domain.registrableDomain,
+    })
+  }
+
   // ---- Depth / weirdness ----
   if (domain.depth >= 5) {
     checks.push({ id: 'depth', label: 'Unusually deep subdomain chain', status: 'warn', detail: `${domain.depth} labels — deep chains are used to disguise the real domain.` })
@@ -253,7 +294,7 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
     }
   }
 
-  if (!domain.isTrustedExact && !domain.typosquat && !domain.isIP && !domain.isPunycode) {
+  if (!domain.isTrustedExact && !domain.typosquat && !domain.tldSwap && !domain.brandEmbedding && !domain.isSharedHosting && !domain.isIP && !domain.isPunycode) {
     checks.push({ id: 'unknown-domain', label: 'Domain not in trusted publisher list', status: 'warn', detail: `${domain.registrableDomain} is not a recognised major publisher. That alone isn\u2019t guilt — indie tools live here — but it earns no automatic trust.` })
     findings.push({ id: 'unknown-domain', title: 'Unrecognised publisher domain', detail: `${domain.registrableDomain} has no entry in GateKeep\u2019s trusted-publisher list. Download only if you can verify the publisher independently.`, severity: 'low', category: 'Domain reputation' })
   }
