@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ShieldCheck, ShieldAlert, ShieldX, KeyRound, Eye, EyeOff, Search, Loader2, ExternalLink, FlaskConical, Check } from 'lucide-react'
+import { ShieldCheck, ShieldAlert, ShieldX, KeyRound, Eye, EyeOff, Search, Loader2, ExternalLink, FlaskConical, Check, Bot } from 'lucide-react'
 import type { ScanReport } from '../lib/types'
 import { PanelTitle, VerdictBadge, verdictStyles } from './ui'
 import { cn } from '../lib/cn'
+import { runLlmAnalysis, loadLlmSettings, saveLlmSettings, type LlmSettings } from '../lib/llm'
 
 function ScoreRing({ score, verdict }: { score: number; verdict: ScanReport['verdict'] }) {
   const r = 52
@@ -44,8 +45,34 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
   useEffect(() => {
     setChecked(report.sandboxSteps.map(() => false))
     setVtResult(null)
+    setLlmResult(null)
+    setLlmError(null)
     if (report.kind === 'file') setHash(report.sha256)
   }, [report.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- LLM deep analysis (BYOK, OpenAI-compatible endpoint) ----
+  const [llm, setLlm] = useState<LlmSettings>(() => loadLlmSettings())
+  const [llmShowKey, setLlmShowKey] = useState(false)
+  const [llmBusy, setLlmBusy] = useState(false)
+  const [llmResult, setLlmResult] = useState<string | null>(null)
+  const [llmError, setLlmError] = useState<string | null>(null)
+  const llmKeyless = /localhost|127\.0\.0\.1/.test(llm.baseUrl)
+  const llmReady = (llm.apiKey.trim().length > 0 || llmKeyless) && llm.baseUrl.trim().length > 0
+
+  const runLlm = async () => {
+    if (!llmReady || llmBusy) return
+    saveLlmSettings(llm)
+    setLlmBusy(true)
+    setLlmResult(null)
+    setLlmError(null)
+    try {
+      setLlmResult(await runLlmAnalysis(report, llm))
+    } catch (e) {
+      setLlmError(e instanceof Error ? e.message : 'AI analysis failed.')
+    } finally {
+      setLlmBusy(false)
+    }
+  }
 
   // ---- VirusTotal BYOK ----
   const [apiKey, setApiKey] = useState(() => {
@@ -271,6 +298,96 @@ export default function VerdictPane({ report }: { report: ScanReport }) {
             </div>
           )}
           <div className="mt-2 font-mono text-[9px] leading-relaxed text-dim">GateKeep heuristic ≠ VirusTotal. If they disagree, believe the worse one.</div>
+        </div>
+
+        {/* LLM deep analysis (BYOK) */}
+        <div className="mt-3 rounded-xl border border-hairline bg-obsidian px-4 py-3">
+          <h3 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
+            <Bot className="h-3.5 w-3.5 text-emerald-300" /> AI deep analysis — ask an LLM (optional)
+          </h3>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-mut">
+            The local ML model above runs on every scan with no key. For a second opinion in natural language, this sends the
+            scan's <span className="text-zinc-200">indicator summary</span> (findings, domain facts, model scores — not your file
+            bytes, unless you include the script excerpt shown in the summary) to an OpenAI-compatible endpoint you configure.
+            Key and settings stay in this browser and go only to that endpoint.
+          </p>
+
+          <div className="mt-3 grid gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-dim">Model</span>
+                <input
+                  value={llm.model}
+                  onChange={(e) => setLlm((s) => ({ ...s, model: e.target.value }))}
+                  placeholder="gpt-4o-mini"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="mt-1 w-full rounded-lg border border-hairline bg-panel px-2.5 py-1.5 font-mono text-[11px] text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </label>
+              <label className="block">
+                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-dim">API key {llmKeyless && <span className="text-emerald-400">(not needed for localhost)</span>}</span>
+                <div className="relative mt-1">
+                  <input
+                    type={llmShowKey ? 'text' : 'password'}
+                    value={llm.apiKey}
+                    onChange={(e) => setLlm((s) => ({ ...s, apiKey: e.target.value }))}
+                    placeholder="sk-… (optional for local Ollama)"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="w-full rounded-lg border border-hairline bg-panel py-1.5 pl-2.5 pr-8 font-mono text-[11px] text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                  <button type="button" aria-label={llmShowKey ? 'Hide key' : 'Show key'} onClick={() => setLlmShowKey((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-dim hover:text-zinc-200">
+                    {llmShowKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
+              </label>
+            </div>
+            <label className="block">
+              <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-dim">OpenAI-compatible base URL</span>
+              <input
+                value={llm.baseUrl}
+                onChange={(e) => setLlm((s) => ({ ...s, baseUrl: e.target.value }))}
+                placeholder="https://api.openai.com/v1"
+                spellCheck={false}
+                autoComplete="off"
+                className="mt-1 w-full rounded-lg border border-hairline bg-panel px-2.5 py-1.5 font-mono text-[11px] text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            disabled={!llmReady || llmBusy}
+            onClick={() => void runLlm()}
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {llmBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
+            {llmBusy ? 'Analysing indicators…' : 'Run AI deep analysis'}
+          </button>
+          {!llm.apiKey.trim() && !llmKeyless && (
+            <div className="mt-1.5 text-center font-mono text-[9.5px] leading-relaxed text-dim">
+              Needs an API key for that endpoint — or point the base URL at a local Ollama (<span className="text-zinc-400">http://localhost:11434/v1</span>, no key).
+            </div>
+          )}
+
+          {llmError && (
+            <div className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-100/90">
+              {llmError}
+            </div>
+          )}
+
+          {llmResult && (
+            <div className="mt-3 rounded-lg border border-emerald-400/25 bg-emerald-400/[0.05] px-3 py-2.5">
+              <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
+                LLM assessment · {llm.model} via {llm.baseUrl.replace(/^https?:\/\//, '').slice(0, 40)}
+              </div>
+              <div className="mt-1.5 whitespace-pre-wrap text-[12px] leading-relaxed text-zinc-200">{llmResult}</div>
+              <div className="mt-2 font-mono text-[9px] leading-relaxed text-dim">
+                Model output is an opinion, not evidence — GateKeep's local findings above are the ground truth for this scan.
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>

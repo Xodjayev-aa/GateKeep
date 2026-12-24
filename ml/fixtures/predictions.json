@@ -1,0 +1,25 @@
+{
+ "expected": {
+  "example.com:8080/deep/path?x=1&y=2": 0.978195177,
+  "http://185.220.101.47/setup.exe": 0.9999999985,
+  "http://[::1]:8080/admin": 0.9999999575,
+  "http://guiadebelezadejpa.com/Paypal_Virefication/5486ecddcd98d85e4a24ab714e60257d/": 0.9935077026,
+  "http://user:pass@evil-drop.example:8080/a%20b.exe": 1.0,
+  "https://accounts.google.com/signin/challenge/pwd": 0.5682516406,
+  "https://bit.ly/3xKq9z1": 0.7913521696,
+  "https://en.wikipedia.org/wiki/Phishing": 0.0068585658,
+  "https://exa mple.com/x": 0.5813814562,
+  "https://free-bonus-wallet.xyz/claim": 0.9980530858,
+  "https://gatekeep-guard.vercel.app/": 0.2257925027,
+  "https://github.com/microsoft/vscode/releases": 0.092295692,
+  "https://github.com/someone/brand-new-tool/releases/download/v1/tool_Setup.exe": 0.9795961843,
+  "https://secure-paypal.com/login": 0.8744195072,
+  "https://totally-legit-app.vercel.app/setup.exe": 0.9956226153,
+  "https://www.amazon.com/gp/help/customer/display.html": 0.006137883,
+  "https://www.google.com/search?q=how+do+phishing+links+work": 0.0036080751,
+  "https://www.micros0ft.com/download/Windows11_Setup_Installer.exe": 0.9463488861,
+  "https://www.microsoft.com/en-us/download/details.aspx?id=56487": 0.0430734551,
+  "https://xn--pypal-4ve.com/login": 0.2332905539
+ },
+ "note": "Malicious probabilities for the same URLs, computed from the exported weights (hand-rolled sigmoid, verified == sklearn predict_proba) \u2014 asserted against src/lib/ml/model.ts."
+}

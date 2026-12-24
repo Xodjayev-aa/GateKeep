@@ -1,6 +1,7 @@
 import type { Finding, GithubMeta, RedirectStep, UrlReport, DomainCheck } from './types'
 import { analyzeHostname, URL_SHORTENERS } from './typosquat'
 import { computeScore, verdictForScore, recommendationFor, sandboxStepsFor } from './scoring'
+import { assessUrl } from './ml/model'
 
 let counter = 0
 function uid() {
@@ -378,6 +379,47 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
   })
   steps.push({ step: steps.length + 1, label: 'GateKeep policy', detail: 'GateKeep parses and, for GitHub, queries the public API. It NEVER downloads the target file — your bandwidth and machine stay clean.', status: 'pass' })
 
+  // ---- On-device ML threat model (GateKeep-URL-Net) ------------------------
+  // A logistic model trained offline on 340k real URLs, exported to
+  // src/lib/ml/url_model.json and evaluated here in <1 ms. It reads only the
+  // URL string — no network. Findings bands: ≥0.85 high · ≥0.60 medium ·
+  // ≤0.15 pass (otherwise the middle pane still shows the full assessment).
+  const ml = assessUrl(rawInput)
+  const mlPct = Math.round(ml.maliciousProbability * 100)
+  const mlTop = ml.contributions
+    .slice(0, 3)
+    .map((c) => `${c.label} (${c.contribution >= 0 ? '+' : ''}${c.contribution.toFixed(2)})`)
+    .join(', ')
+  const mlEvidence = `p=${ml.maliciousProbability.toFixed(3)} · ${ml.band} · ${ml.model.name} v${ml.model.version}`
+  if (ml.maliciousProbability >= 0.85) {
+    findings.push({
+      id: 'ml-malicious',
+      title: `ML model flags this link as malicious (${mlPct}%)`,
+      detail: `${ml.model.name} — a logistic model trained offline on ${ml.model.datasetRows.toLocaleString()} real phishing/benign URLs — scores this link ${ml.maliciousProbability.toFixed(3)} malicious from its lexical structure alone. Strongest signals: ${mlTop}. The model runs inside this tab; the assessment was computed locally.`,
+      severity: 'high',
+      category: 'ML model',
+      evidence: mlEvidence,
+    })
+  } else if (ml.maliciousProbability >= 0.6) {
+    findings.push({
+      id: 'ml-suspicious',
+      title: `ML model sees elevated risk (${mlPct}%)`,
+      detail: `${ml.model.name} scores this link ${ml.maliciousProbability.toFixed(3)} malicious — below the flag threshold, but not clean either. Strongest signals: ${mlTop}. Treat as a probability, not a verdict; the rule-based findings above carry the specific evidence.`,
+      severity: 'medium',
+      category: 'ML model',
+      evidence: mlEvidence,
+    })
+  } else if (ml.maliciousProbability <= 0.15) {
+    findings.push({
+      id: 'ml-benign',
+      title: `ML model reads benign patterns (${mlPct}% malicious)`,
+      detail: `${ml.model.name} scores this link ${ml.maliciousProbability.toFixed(3)} malicious — its lexical shape matches the benign side of the training corpus. This is one signal among the checks above, not a guarantee.`,
+      severity: 'pass',
+      category: 'ML model',
+      evidence: mlEvidence,
+    })
+  }
+
   const score = computeScore(findings)
   const verdict = verdictForScore(score)
   const top = findings.find((f) => f.severity === 'critical') ?? findings.find((f) => f.severity === 'high') ?? findings.find((f) => f.severity === 'medium')
@@ -409,6 +451,7 @@ export async function inspectUrl(rawInput: string, source: 'local' | 'preset' = 
     github,
     githubFetchError,
     findings,
+    ml,
     source,
     scannedAt: new Date().toISOString(),
     score,

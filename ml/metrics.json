@@ -1,0 +1,145 @@
+{
+ "seed": 42,
+ "minScaleFloor": 0.1,
+ "augmentation": {
+  "rows": 9000,
+  "maliciousRows": 5000,
+  "benignRows": 4000,
+  "kind": "typosquat-download links (confusable/typo brand mutations + installer paths) and hard-negative app paths (login/signin/dashboard) on real benign hosts",
+  "appliedTo": "train split only \u2014 test split and OOD holdout are 100% real URLs",
+  "generator": "ml/train.py::make_typosquat_urls / make_benign_app_urls (deterministic, seed 42/43)",
+  "rationale": "the raw corpus underrepresents fake-installer download links from look-alike brand domains (GateKeep's core case) and lacks benign application deep-links, which lets the model learn the shortcut 'login path \u21d2 phishing'"
+ },
+ "featurePrevalenceRealTrain": {
+  "confusable_brand_match": {
+   "maliciousPct": 0.0,
+   "benignPct": 0.0
+  },
+  "brand_in_url_mismatch": {
+   "maliciousPct": 16.613,
+   "benignPct": 1.661
+  },
+  "risky_tld": {
+   "maliciousPct": 2.096,
+   "benignPct": 0.035
+  },
+  "has_port": {
+   "maliciousPct": 0.459,
+   "benignPct": 0.0
+  },
+  "has_exec_ext": {
+   "maliciousPct": 0.127,
+   "benignPct": 0.079
+  },
+  "has_archive_ext": {
+   "maliciousPct": 0.006,
+   "benignPct": 0.057
+  },
+  "is_shortener": {
+   "maliciousPct": 0.665,
+   "benignPct": 0.015
+  },
+  "has_hex_blob": {
+   "maliciousPct": 23.632,
+   "benignPct": 1.757
+  }
+ },
+ "models": {
+  "logistic_regression": {
+   "accuracy": 0.8897,
+   "precision": 0.8965,
+   "recall": 0.8919,
+   "f1": 0.8942,
+   "roc_auc": 0.9595,
+   "confusion_matrix": {
+    "tn": 28837,
+    "fp": 3664,
+    "fn": 3847,
+    "tp": 31751
+   },
+   "trainSeconds": 2.2
+  },
+  "random_forest": {
+   "accuracy": 0.9248,
+   "precision": 0.925,
+   "recall": 0.9316,
+   "f1": 0.9283,
+   "roc_auc": 0.9789,
+   "confusion_matrix": {
+    "tn": 29813,
+    "fp": 2688,
+    "fn": 2436,
+    "tp": 33162
+   },
+   "trainSeconds": 43.7
+  },
+  "hist_gradient_boosting": {
+   "accuracy": 0.929,
+   "precision": 0.9317,
+   "recall": 0.9326,
+   "f1": 0.9321,
+   "roc_auc": 0.9836,
+   "confusion_matrix": {
+    "tn": 30069,
+    "fp": 2432,
+    "fn": 2401,
+    "tp": 33197
+   },
+   "trainSeconds": 17.4
+  }
+ },
+ "oodHoldout": {
+  "name": "khanren/Malicious-URL-Detection-Dataset \u00b7 Kaggle Dataset.csv (10k)",
+  "note": "Different collection (Kaggle sid321axn: PhishTank/URLhaus + crawls); never seen during training or model selection.",
+  "accuracy": 0.9037,
+  "precision": 0.9825,
+  "recall": 0.8219,
+  "f1": 0.895,
+  "roc_auc": 0.976,
+  "confusion_matrix": {
+   "tn": 4927,
+   "fp": 73,
+   "fn": 890,
+   "tp": 4106
+  }
+ },
+ "randomForestFeatureImportance": {
+  "is_https": 0.3125,
+  "lure_word_count": 0.0677,
+  "n_digits_url": 0.0567,
+  "entropy_host": 0.0563,
+  "host_len": 0.0465,
+  "has_hex_blob": 0.0394,
+  "path_len": 0.0388,
+  "digit_ratio_host": 0.0382,
+  "entropy_path": 0.038,
+  "n_digits_host": 0.0357,
+  "url_len": 0.0311,
+  "n_slash_url": 0.0224,
+  "path_depth": 0.021,
+  "sld_len": 0.0198,
+  "subdomain_count": 0.0191,
+  "brand_in_url_mismatch": 0.0189,
+  "brand_dist": 0.0184,
+  "brand_dist_confusable": 0.0167,
+  "n_dots_host": 0.0164,
+  "host_labels": 0.0139,
+  "has_exec_ext": 0.0114,
+  "has_b64_blob": 0.0106,
+  "query_len": 0.0101,
+  "tld_len": 0.0079,
+  "n_hyphens_host": 0.0079,
+  "n_query_params": 0.0062,
+  "n_pct_url": 0.0041,
+  "risky_tld": 0.0038,
+  "is_ip_host": 0.0032,
+  "has_archive_ext": 0.0031,
+  "is_shortener": 0.0021,
+  "n_at_url": 0.0021,
+  "has_port": 0.0001,
+  "has_userinfo": 0.0,
+  "n_underscores_host": 0.0,
+  "confusable_brand_match": 0.0
+ },
+ "sigmoidParityMaxAbsError": 2.220446049250313e-16
+}

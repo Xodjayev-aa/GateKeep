@@ -1,7 +1,11 @@
-import { CheckCircle2, XCircle, AlertTriangle, Info, Terminal, Globe, PackageSearch } from 'lucide-react'
+import { CheckCircle2, XCircle, AlertTriangle, Info, Terminal, Globe, PackageSearch, Brain } from 'lucide-react'
 import type { ScanReport, Severity } from '../lib/types'
 import { PanelTitle, SeverityBadge, severityStyles } from './ui'
 import { cn } from '../lib/cn'
+
+function fmtVal(v: number): string {
+  return Number.isInteger(v) ? String(v) : v.toFixed(2)
+}
 
 const sevOrder: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4, pass: 5 }
 
@@ -19,6 +23,7 @@ export default function CenterPane({ report }: { report: ScanReport }) {
   const mainFindings = findings.filter((f) => f.severity !== 'pass')
   const passFindings = findings.filter((f) => f.severity === 'pass')
   const isFile = report.kind === 'file'
+  const ml = report.kind === 'url' ? report.ml : undefined
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
@@ -56,6 +61,81 @@ export default function CenterPane({ report }: { report: ScanReport }) {
             </div>
           )}
         </div>
+
+        {/* On-device ML threat model (URL scans) */}
+        {ml && (
+          <div className="mt-4">
+            <h3 className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
+              <Brain className="h-3.5 w-3.5" /> On-device ML model — {ml.model.name} v{ml.model.version}
+            </h3>
+            <div className="rounded-xl border border-hairline bg-obsidian px-3.5 py-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[12.5px] text-zinc-300">Probability this link is malicious</span>
+                <span
+                  className={cn(
+                    'font-mono text-[16px] font-bold tabular',
+                    ml.maliciousProbability >= 0.85 ? 'text-rose-300'
+                      : ml.maliciousProbability >= 0.6 ? 'text-amber-200'
+                        : ml.maliciousProbability <= 0.15 ? 'text-emerald-300' : 'text-zinc-200',
+                  )}
+                >
+                  {(ml.maliciousProbability * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-panel">
+                <div
+                  className={cn(
+                    'h-full rounded-full transition-all duration-700',
+                    ml.maliciousProbability >= 0.85 ? 'bg-rose-500/80'
+                      : ml.maliciousProbability >= 0.6 ? 'bg-amber-400/80'
+                        : ml.maliciousProbability <= 0.15 ? 'bg-emerald-400/80' : 'bg-zinc-500/80',
+                  )}
+                  style={{ width: `${Math.max(1.5, ml.maliciousProbability * 100)}%` }}
+                />
+              </div>
+              <div className="mt-1 flex justify-between font-mono text-[9px] tracking-widest text-dim">
+                <span>BENIGN</span>
+                <span>BAND: {ml.band.toUpperCase().replace('-', ' ')}</span>
+                <span>MALICIOUS</span>
+              </div>
+
+              <div className="mt-3.5 space-y-1.5">
+                <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-dim">
+                  What moved the score — exact log-odds contributions
+                </div>
+                {ml.contributions.slice(0, 6).map((c) => {
+                  const maxAbs = Math.max(...ml.contributions.map((x) => Math.abs(x.contribution)), 1e-9)
+                  const w = Math.min(50, (Math.abs(c.contribution) / maxAbs) * 50)
+                  return (
+                    <div key={c.feature} className="flex items-center gap-2">
+                      <span className="w-40 shrink-0 truncate text-[11px] text-zinc-300" title={c.label}>{c.label}</span>
+                      <div className="relative h-2.5 flex-1" aria-hidden>
+                        <div className="absolute inset-y-0 left-1/2 w-px bg-zinc-700" />
+                        {c.contribution >= 0 ? (
+                          <div className="absolute inset-y-0 left-1/2 rounded-r-sm bg-rose-500/70" style={{ width: `${w}%` }} />
+                        ) : (
+                          <div className="absolute inset-y-0 right-1/2 rounded-l-sm bg-emerald-500/70" style={{ width: `${w}%` }} />
+                        )}
+                      </div>
+                      <span className={cn('w-12 shrink-0 text-right font-mono text-[10px] tabular', c.contribution >= 0 ? 'text-rose-300' : 'text-emerald-300')}>
+                        {c.contribution >= 0 ? '+' : ''}{c.contribution.toFixed(2)}
+                      </span>
+                      <span className="w-14 shrink-0 text-right font-mono text-[10px] text-dim">x={fmtVal(c.value)}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <p className="mt-3 border-t border-zinc-800/70 pt-2 font-mono text-[9.5px] leading-relaxed text-dim">
+                {ml.model.featureCount} lexical features · logistic regression · trained {ml.model.trainedAt} on{' '}
+                {ml.model.datasetRows.toLocaleString()} real URLs (PhishTank/OpenPhish vs Alexa/Common Crawl) ·
+                {ml.model.testAuc != null && <> group-disjoint test AUC {ml.model.testAuc.toFixed(4)}</>}
+                {ml.model.oodAuc != null && <> · independent 10k holdout AUC {ml.model.oodAuc.toFixed(4)}</>} ·
+                weights in <span className="text-zinc-500">src/lib/ml/url_model.json</span> · inference runs locally in &lt;1 ms, no network
+              </p>
+            </div>
+          </div>
+        )}
 
         {passFindings.length > 0 && (
           <details className="group mt-3 rounded-xl border border-hairline bg-obsidian">
