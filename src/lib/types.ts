@@ -1,3 +1,5 @@
+import type { UrlMlAssessment } from './ml/model'
+
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info' | 'pass'
 export type Verdict = 'Safe' | 'Caution' | 'Dangerous'
 
@@ -188,6 +190,8 @@ export interface UrlReport {
   github?: GithubMeta | null
   githubFetchError?: string | null
   findings: Finding[]
+  /** On-device GateKeep-URL-Net assessment (probability + explanations). */
+  ml?: UrlMlAssessment
   source: 'local' | 'preset'
   scannedAt: string
   score: number

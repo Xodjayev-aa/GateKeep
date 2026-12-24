@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ml:fetch": "bash ml/fetch_data.sh",
+    "ml:train": "ml/.venv/bin/python ml/train.py"
   },
   "dependencies": {
     "jszip": "^3.10.1",

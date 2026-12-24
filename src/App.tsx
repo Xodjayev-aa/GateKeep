@@ -154,7 +154,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-[17px] font-bold tracking-tight">GateKeep</h1>
-                <span className="rounded-full border border-hairline bg-panel px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-mut">v1.1</span>
+                <span className="rounded-full border border-hairline bg-panel px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-mut">v1.2</span>
               </div>
               <p className="font-mono text-[11px] text-dim">Pre-Download File &amp; Link Guard — inspect before you open.</p>
             </div>
@@ -165,6 +165,9 @@ export default function App() {
             </span>
             <span className="hidden items-center gap-1.5 rounded-full border border-hairline bg-panel px-2.5 py-1 font-mono text-[10px] font-semibold text-mut sm:inline-flex">
               <Cpu className="h-3 w-3 text-emerald-400" /> WEB WORKER ENGINE
+            </span>
+            <span className="hidden items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-400/[0.07] px-2.5 py-1 font-mono text-[10px] font-semibold text-violet-200 lg:inline-flex">
+              <Cpu className="h-3 w-3 text-violet-300" /> ON-DEVICE ML MODEL
             </span>
             <span className="hidden items-center gap-1.5 rounded-full border border-hairline bg-panel px-2.5 py-1 font-mono text-[10px] font-semibold text-mut md:inline-flex">
               <WifiOff className="h-3 w-3 text-emerald-400" /> FILES NEVER LEAVE THIS TAB
@@ -272,7 +275,7 @@ export default function App() {
           <div className="grid gap-3 md:grid-cols-3">
             <div>
               <div className="font-mono text-[10px] font-bold tracking-[0.16em] text-emerald-300">WHAT GATEKEEP PROVES</div>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-mut">Exact SHA-256, true file type from magic bytes, archive contents, script text patterns, and domain/publisher reputation — all computed from the bytes and strings themselves.</p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-mut">Exact SHA-256, true file type from magic bytes, archive contents, script text patterns, domain/publisher reputation — and a trained ML model (36 URL features, 340k-URL corpus) that runs on-device with per-feature explanations.</p>
             </div>
             <div>
               <div className="font-mono text-[10px] font-bold tracking-[0.16em] text-amber-300">WHAT IT CANNOT PROVE</div>
@@ -284,7 +287,7 @@ export default function App() {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[10px] text-dim">
-            <span>GATEKEEP · REACT + TYPESCRIPT + JSZIP · WEB WORKER · MIT</span>
+            <span>GATEKEEP · REACT + TYPESCRIPT + JSZIP · WEB WORKER · ON-DEVICE ML · MIT</span>
             <span>NEVER UPLOADS YOUR FILES — EVER</span>
           </div>
         </footer>

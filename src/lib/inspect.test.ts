@@ -332,3 +332,68 @@ describe('URL inspection', () => {
     expect(r.verdict).not.toBe('Safe')
   })
 })
+
+describe('ML model integration (GateKeep-URL-Net)', () => {
+  it('Preset 1 carries a malicious-band assessment and an ML high finding', async () => {
+    const r = await inspectUrl('https://www.micros0ft.com/download/Windows11_Setup_Installer.exe', 'preset')
+    expect(r.ml).toBeDefined()
+    expect(r.ml!.maliciousProbability).toBeGreaterThanOrEqual(0.85)
+    expect(r.ml!.band).toBe('malicious')
+    expect(r.ml!.contributions.length).toBeGreaterThanOrEqual(30)
+    const f = r.findings.find((x) => x.id === 'ml-malicious')
+    expect(f?.severity).toBe('high')
+    expect(f?.category).toBe('ML model')
+    expect(r.verdict).toBe('Dangerous') // the critical typosquat still rules
+  })
+
+  it('own domain gets no ML finding and stays Safe', async () => {
+    const r = await inspectUrl('https://gatekeep-guard.vercel.app/')
+    expect(r.ml).toBeDefined()
+    expect(r.ml!.maliciousProbability).toBeLessThan(0.6)
+    expect(r.findings.some((x) => x.id.startsWith('ml-') && x.severity !== 'pass')).toBe(false)
+    expect(r.verdict).toBe('Safe')
+    expect(r.score).toBeGreaterThanOrEqual(75)
+  })
+
+  it('Preset 3 gets an ML pass finding without losing Safe', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/releases/')) {
+          return {
+            status: 200,
+            json: async () => ({
+              tag_name: '1.94.0', name: '1.94.0', published_at: '2024-10-03T00:00:00Z',
+              prerelease: false, draft: false, html_url: 'https://github.com/microsoft/vscode/releases/tag/1.94.0',
+              assets: [{ name: 'VSCodeSetup.exe', size: 90000000, download_count: 12345, digest: 'sha256:abc123' }],
+            }),
+          }
+        }
+        return {
+          status: 200,
+          json: async () => ({
+            full_name: 'microsoft/vscode', description: 'Visual Studio Code', html_url: 'https://github.com/microsoft/vscode',
+            homepage: 'https://code.visualstudio.com', created_at: '2015-09-03T00:00:00Z',
+            stargazers_count: 165000, forks_count: 29000, watchers_count: 165000, open_issues_count: 5000,
+            license: { spdx_id: 'MIT' }, archived: false, default_branch: 'main',
+          }),
+        }
+      }),
+    )
+    const r = await inspectUrl('https://github.com/microsoft/vscode/releases', 'preset')
+    expect(r.ml!.band).toBe('benign')
+    const f = r.findings.find((x) => x.id === 'ml-benign')
+    expect(f?.severity).toBe('pass')
+    expect(r.score).toBeGreaterThanOrEqual(75)
+    expect(r.verdict).toBe('Safe')
+  })
+
+  it('elevated-but-below-threshold URLs get the medium ML finding', async () => {
+    const r = await inspectUrl('https://bit.ly/3xKq9z1')
+    expect(r.ml!.maliciousProbability).toBeGreaterThanOrEqual(0.6)
+    expect(r.ml!.maliciousProbability).toBeLessThan(0.85)
+    const f = r.findings.find((x) => x.id === 'ml-suspicious')
+    expect(f?.severity).toBe('medium')
+    expect(f?.evidence).toContain('p=')
+  })
+})
