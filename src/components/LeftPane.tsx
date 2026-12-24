@@ -41,7 +41,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
   if (report.kind === 'file') {
     const entropyPct = Math.round((report.entropy / 8) * 100)
     return (
-      <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
+      <section className="flex max-h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
         <PanelTitle kicker="Step 2 · The basics" title="What this file really is" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'YOUR FILE'}</span>} />
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <div className="rounded-xl border border-hairline bg-obsidian p-3">
@@ -159,7 +159,7 @@ export default function LeftPane({ report }: { report: ScanReport }) {
   // URL mode — left pane becomes target / publisher breakdown
   const gh = report.github
   return (
-    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
+    <section className="flex max-h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-panel">
       <PanelTitle kicker="Step 2 · The basics" title="What this link really is" right={<span className="rounded-full border border-hairline bg-obsidian px-2 py-0.5 font-mono text-[10px] font-semibold text-mut">{report.source === 'preset' ? 'PRESET' : 'URL SCAN'}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <div className="rounded-xl border border-hairline bg-obsidian p-3">
